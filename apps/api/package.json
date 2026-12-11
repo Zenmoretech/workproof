@@ -21,7 +21,7 @@
     "express": "^5.0.1",
     "helmet": "^8.0.0",
     "ioredis": "^5.4.1",
-    "nodemailer": "^10.6.2",
+    "nodemailer": "^10.6.4",
     "pino": "^9.5.0",
     "pino-http": "^10.3.0",
     "sharp": "0.35.5",
