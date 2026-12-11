@@ -11,6 +11,7 @@ import {
   type UpdateJobInput,
   type UpdateTaskInput,
 } from '@workproof/shared';
+import { assertOneUpdated, assertVersion } from '../../common/concurrency';
 import { AppError } from '../../common/errors/app-error';
 import { recordActivity } from '../../common/events/activity';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
@@ -180,6 +181,16 @@ export async function activity(auth: AuthContext, id: string, q: TimelineQuery) 
 // Create
 // ---------------------------------------------------------------------------
 
+/** A job may join a project only of the same customer, and not a finished one. */
+async function assertProjectFor(tx: TenantTx, projectId: string, customerId: string) {
+  const p = await tx.project.findUnique({ where: { id: projectId } });
+  if (!p || p.customerId !== customerId || p.status === 'COMPLETED' || p.status === 'CANCELLED') {
+    throw new AppError('VALIDATION_ERROR', 'Choose an open project of this customer.', [
+      { field: 'projectId', issue: 'project_invalid' },
+    ]);
+  }
+}
+
 export async function create(ctx: Ctx, input: CreateJobInput) {
   const { auth } = ctx;
   if (input.assigneeIds?.length && !auth.permissions.has('job.assign')) throw AppError.forbidden();
@@ -210,6 +221,7 @@ export async function create(ctx: Ctx, input: CreateJobInput) {
     if (branchId && !(await tx.branch.findUnique({ where: { id: branchId } }))) {
       throw AppError.notFound('Branch');
     }
+    if (input.projectId) await assertProjectFor(tx, input.projectId, customer.id);
     const jobType = input.jobTypeId
       ? await tx.jobType.findUnique({ where: { id: input.jobTypeId } })
       : null;
@@ -262,6 +274,7 @@ export async function create(ctx: Ctx, input: CreateJobInput) {
         branchId,
         customerId: customer.id,
         siteId: input.siteId ?? null,
+        projectId: input.projectId ?? null,
         jobTypeId: jobType?.id ?? null,
         title: input.title,
         description: input.description ?? null,
@@ -337,9 +350,11 @@ export async function update(ctx: Ctx, id: string, input: UpdateJobInput) {
   const timeZone = await timeZoneOf(auth.tenantId);
   const emails = await withTenant(auth.tenantId, async (tx) => {
     const job = await loadJob(tx, auth, id);
+    assertVersion(input.version, job.version);
     if (!EDITABLE.includes(job.status as JobStatus)) {
       throw new AppError('INVALID_TRANSITION', 'This job can no longer be changed.');
     }
+    if (input.projectId) await assertProjectFor(tx, input.projectId, job.customerId);
     if (
       input.approvalPolicy !== undefined &&
       !['DRAFT', 'SCHEDULED', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'ON_HOLD'].includes(job.status)
@@ -378,6 +393,7 @@ export async function update(ctx: Ctx, id: string, input: UpdateJobInput) {
     set('priority', input.priority, job.priority);
     set('siteId', input.siteId, job.siteId);
     set('branchId', input.branchId, job.branchId);
+    set('projectId', input.projectId, job.projectId);
     set('estimatedMinutes', input.estimatedMinutes, job.estimatedMinutes);
     set('billable', input.billable, job.billable);
     set('approvalPolicy', input.approvalPolicy, job.approvalPolicy);
@@ -423,7 +439,13 @@ export async function update(ctx: Ctx, id: string, input: UpdateJobInput) {
     }
     if (changed.length === 0) return [];
 
-    const updated = await tx.job.update({ where: { id }, data });
+    // Guarded by the version read above: a parallel edit makes this match nothing.
+    const { count } = await tx.job.updateMany({
+      where: { id, version: job.version },
+      data: { ...(data as Prisma.JobUncheckedUpdateManyInput), version: { increment: 1 } },
+    });
+    assertOneUpdated(count);
+    const updated = await tx.job.findUniqueOrThrow({ where: { id } });
     await audit(tx, ctx, id, {
       action: rescheduled ? 'job.rescheduled' : 'job.updated',
       before: rescheduled

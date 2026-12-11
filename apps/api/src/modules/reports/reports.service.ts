@@ -1,4 +1,5 @@
 import { prisma, withTenant, type Prisma } from '@workproof/db';
+import { dayStart, nextDay } from '../../common/dates';
 import {
   SCHEDULED_WORK_STATUSES,
   currencyDecimals,
@@ -17,18 +18,7 @@ import { formatInvoiceNumber } from '../invoices/invoices.service';
  * jobs (and invoices for those jobs), in screens and exports alike (AC-14).
  */
 
-/** The UTC instant of midnight starting a calendar day in a time zone. */
-export function dayStart(day: string, timeZone: string): Date {
-  const guess = new Date(`${day}T00:00:00Z`);
-  const inZone = new Date(guess.toLocaleString('en-US', { timeZone }));
-  const inUtc = new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
-  return new Date(guess.getTime() - (inZone.getTime() - inUtc.getTime()));
-}
-const nextDay = (day: string) => {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-};
+export { dayStart } from '../../common/dates';
 
 async function context(auth: AuthContext, q: ReportQuery) {
   const t = await prisma.tenant.findUniqueOrThrow({

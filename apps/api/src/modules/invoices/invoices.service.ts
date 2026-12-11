@@ -13,6 +13,7 @@ import {
   type UpdateInvoiceInput,
 } from '@workproof/shared';
 import { email as mailer } from '../../adapters/email/provider';
+import { assertOneUpdated, assertVersion } from '../../common/concurrency';
 import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { activeMembersWith } from '../../common/members';
@@ -70,6 +71,7 @@ function toDto(i: InvoiceRow, who: Map<string, string>) {
   return {
     id: i.id,
     number: formatInvoiceNumber(i.invoiceNumber),
+    version: i.version,
     status: displayStatus(i),
     customer: {
       id: i.customer.id,
@@ -231,12 +233,19 @@ export function update(ctx: Ctx, id: string, input: UpdateInvoiceInput) {
   return finish(
     withTenant(auth.tenantId, async (tx) => {
       const i = await load(tx, auth, id);
+      assertVersion(input.version, i.version);
       if (i.status !== 'DRAFT') {
         throw new AppError(
           'INVALID_TRANSITION',
           'An issued invoice cannot be changed. Void it and issue a new one.',
         );
       }
+      // Claim this version first (spec §12): a parallel edit then matches nothing.
+      const claimed = await tx.invoice.updateMany({
+        where: { id, version: i.version },
+        data: { version: { increment: 1 } },
+      });
+      assertOneUpdated(claimed.count);
       const currency = input.currency ?? i.currency;
       const data: Prisma.InvoiceUpdateInput = {
         currency,
@@ -257,7 +266,7 @@ export function update(ctx: Ctx, id: string, input: UpdateInvoiceInput) {
         entityType: 'invoice',
         entityId: id,
         action: 'invoice.updated',
-        after: { fields: Object.keys(input) },
+        after: { fields: Object.keys(input).filter((k) => k !== 'version') },
       });
       return dto(tx, auth, id);
     }),

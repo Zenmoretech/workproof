@@ -60,6 +60,10 @@ tags:
     description: Draft-only AI assistance, off until a company connects its own key (F15).
   - name: Platform
     description: Platform administration, plans, subscriptions and support access (F16).
+  - name: Projects
+    description: Projects that group a customer’s jobs, with dates, status and budget.
+  - name: Time
+    description: The signed-in person’s worked time.
   - name: Branches
     description: Company branches (F1).
 
@@ -2999,6 +3003,138 @@ paths:
                 }
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /projects:
+    get:
+      tags: [Projects]
+      operationId: getProjects
+      summary: 'Projects with job counts (job.read)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Projects]
+      operationId: postProjects
+      summary: 'Create a project for a customer (job.create)'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /projects/{id}:
+    get:
+      tags: [Projects]
+      operationId: getProjectsById
+      summary: 'A project with its jobs and, for finance users, money against the budget'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Projects]
+      operationId: patchProjectsById
+      summary: 'Change a project (job.update); send version to refuse stale edits'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /evidence:
+    get:
+      tags: [Evidence]
+      operationId: getEvidence
+      summary: 'Evidence library: every job’s evidence the caller may see, newest first'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time:
+    get:
+      tags: [Time]
+      operationId: getTime
+      summary: 'My worked time per day, from my jobs’ start, pause, resume and submit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /customers/{id}/history:
+    get:
+      tags: [Customers]
+      operationId: getCustomersByIdHistory
+      summary: 'Jobs, quotes, invoices, payments and complaints for a customer'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /expenses:
     get:
       tags: [Finance]

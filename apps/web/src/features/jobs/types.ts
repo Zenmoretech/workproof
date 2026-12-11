@@ -50,6 +50,9 @@ export interface OpenRequirement {
 }
 
 export interface Job extends JobSummary {
+  /** Sent back with edits so a stale copy cannot overwrite newer changes. */
+  version: number;
+  project: { id: string; number: string; name: string } | null;
   description: string | null;
   instructions: string | null;
   materials: string | null;
@@ -116,6 +119,10 @@ export interface JobChecklist {
 }
 
 export interface Evidence {
+  /** A small preview made by the server; the original stays at `url`. */
+  thumbnailUrl: string | null;
+  /** NOT_SCANNED when no virus scanner is set up. */
+  scanStatus: 'NOT_SCANNED' | 'CLEAN' | 'INFECTED' | 'FAILED';
   id: string;
   fileName: string;
   mediaType: string;

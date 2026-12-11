@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { ActivityEvent } from '@/features/activity/types';
 import { ActivityTimeline } from './ActivityTimeline';
 
-export type RecordKind = 'job' | 'customer' | 'teamMember' | 'quote' | 'invoice';
+export type RecordKind = 'job' | 'customer' | 'teamMember' | 'quote' | 'invoice' | 'project';
 
 /**
  * Frame for every detail page (spec §5): status, owner, next action and the

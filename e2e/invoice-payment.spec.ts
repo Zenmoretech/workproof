@@ -27,6 +27,8 @@ async function draftInvoice(page: Page) {
 }
 
 const status = (page: Page) => page.getByTestId('finance-status').first();
+/** Each save reloads the whole page; on the local one-connection database that can take a while. */
+const RELOAD = { timeout: 15_000 };
 
 test.describe('invoice and payment', () => {
   test.skip(({ isMobile }) => isMobile, 'run once, on desktop');
@@ -63,7 +65,7 @@ test.describe('invoice and payment', () => {
     const invoice = await draftInvoice(page);
     await page.goto(`/app/invoices/${invoice.id}`);
     await page.getByRole('button', { name: 'Issue invoice' }).click();
-    await expect(status(page)).toHaveText('Issued');
+    await expect(status(page)).toHaveText('Issued', RELOAD);
     await expect(
       page.getByRole('heading', { level: 1, name: /INV-\d+ · Coral Bay Hotel/ }),
     ).toBeVisible();
@@ -73,13 +75,13 @@ test.describe('invoice and payment', () => {
     await page.getByLabel('Method').selectOption('BANK_TRANSFER');
     await page.getByLabel('Reference').fill('BT-778');
     await page.getByRole('button', { name: 'Save payment' }).click();
-    await expect(status(page)).toHaveText('Partly paid');
+    await expect(status(page)).toHaveText('Partly paid', RELOAD);
     await expect(page.getByTestId('balance-due')).toContainText('2000.00');
 
     // The rest: the form offers the remaining balance.
     await expect(page.getByLabel('Amount', { exact: true })).toHaveValue('2000.00');
     await page.getByRole('button', { name: 'Save payment' }).click();
-    await expect(status(page)).toHaveText('Paid');
+    await expect(status(page)).toHaveText('Paid', RELOAD);
     await expect(page.getByTestId('balance-due')).toHaveText(/^0\.00 LKR$/);
     await expect(page.getByRole('button', { name: 'Save payment' })).toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
@@ -87,7 +89,9 @@ test.describe('invoice and payment', () => {
 
     // The printable copy.
     await page.getByRole('link', { name: 'Printable invoice' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: /Invoice INV-\d+/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Invoice INV-\d+/ })).toBeVisible(
+      RELOAD,
+    );
     await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
   });
 

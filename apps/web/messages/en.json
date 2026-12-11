@@ -160,7 +160,8 @@
       "customer": "Customer",
       "teamMember": "Team member",
       "quote": "Quote",
-      "invoice": "Invoice"
+      "invoice": "Invoice",
+      "project": "Project"
     }
   },
   "staff": {
@@ -631,7 +632,13 @@
       "invoices": "Invoices",
       "payments": "Payments",
       "complaints": "Complaints",
-      "none": "None yet"
+      "none": "None yet",
+      "draft": "Draft",
+      "owes": "Still owes: {amount}",
+      "question": "Asked a question",
+      "rejected": "Rejected the work",
+      "reversal": "reversal",
+      "seeAll": "See all"
     },
     "data": {
       "title": "Personal data",
@@ -705,7 +712,8 @@
       "quote": "Quote",
       "invoice": "Invoice",
       "expense": "Expense",
-      "integration": "Integration"
+      "integration": "Integration",
+      "project": "Project"
     },
     "group": {
       "company": "Company settings",
@@ -724,7 +732,8 @@
       "invoice": "Invoices",
       "payment": "Payments",
       "expense": "Expenses",
-      "integration": "Integrations"
+      "integration": "Integrations",
+      "project": "Projects"
     },
     "fields": {
       "name": "Name",
@@ -904,6 +913,11 @@
       },
       "report": {
         "exported": "Downloaded a report"
+      },
+      "project": {
+        "created": "Created the project",
+        "updated": "Changed the project",
+        "status_changed": "Changed the project status"
       }
     }
   },
@@ -1117,7 +1131,9 @@
       "overrideReason": "Go ahead anyway: give a reason",
       "createAnyway": "Create with this reason",
       "create": "Create job",
-      "save": "Save"
+      "save": "Save",
+      "project": "Project",
+      "noProject": "Not part of a project"
     },
     "tabs": {
       "label": "Job pages",
@@ -1176,7 +1192,8 @@
       "reason": "Reason",
       "overrideSubmit": "Record decision",
       "error": "That did not work. Please try again."
-    }
+    },
+    "project": "Project"
   },
   "evidence": {
     "trustNote": "Times and fingerprints marked as recorded are set by WorkProof when the file arrives. What the phone reports (when a photo was taken, camera or gallery) is shown separately and is not proof.",
@@ -1236,6 +1253,12 @@
       "internal": "Only our team",
       "customerVisible": "Our team and the customer",
       "upload": "Upload"
+    },
+    "scan": {
+      "NOT_SCANNED": "Not virus-scanned (no scanner set up)",
+      "CLEAN": "Virus scan: no threats found",
+      "INFECTED": "Virus scan: a threat was found",
+      "FAILED": "Virus scan could not run"
     }
   },
   "calendar": {
@@ -1855,7 +1878,14 @@
       "error": "The summary could not be written. Please try again.",
       "label": "AI draft ({model}): check before sharing",
       "sources": "Figures it used"
-    }
+    },
+    "any": "Any",
+    "branch": "Branch",
+    "person": "Team member",
+    "jobType": "Job type",
+    "customer": "Customer",
+    "status": "Job stage",
+    "moreFilters": "More filters"
   },
   "subscription": {
     "title": "Subscription",
@@ -1879,5 +1909,79 @@
     "modules": "Modules",
     "allModules": "Everything is switched on during the trial.",
     "changeNote": "To change your plan, contact WorkProof support."
+  },
+  "evidenceLibrary": {
+    "title": "Evidence",
+    "description": "Photos and files from every job you can see, newest first. Open the job to check, share or delete a file.",
+    "filters": "Filter evidence",
+    "customer": "Customer",
+    "type": "Type",
+    "visibility": "Who can see it",
+    "from": "From",
+    "to": "To",
+    "all": "All",
+    "show": "Show",
+    "more": "Show more",
+    "emptyTitle": "No evidence found",
+    "emptyBody": "Photos and files that staff upload to jobs appear here."
+  },
+  "projects": {
+    "title": "Projects",
+    "description": "Larger pieces of work for a customer, grouping their jobs, with dates and a budget.",
+    "new": "New project",
+    "edit": "Change project",
+    "create": "Create project",
+    "save": "Save changes",
+    "error": "The project could not be saved.",
+    "all": "All",
+    "statusFilter": "Filter by status",
+    "customer": "Customer",
+    "chooseCustomer": "Choose a customer",
+    "site": "Site",
+    "noSite": "No particular site",
+    "name": "Project name",
+    "statusLabel": "Status",
+    "budget": "Budget ({currency}, optional)",
+    "budgetShort": "Budget",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "dates": "Dates",
+    "open": "open",
+    "jobsDone": "{done} of {total} jobs done",
+    "emptyTitle": "No projects yet",
+    "emptyBody": "Create a project to group a customer’s jobs, such as a fit-out or a building contract.",
+    "jobs": "Jobs",
+    "noJobs": "No jobs in this project yet.",
+    "addJob": "Add a job",
+    "money": "Money",
+    "invoiced": "Invoiced",
+    "collected": "Collected",
+    "expenses": "Approved expenses",
+    "margin": "Margin",
+    "budgetLeft": "Budget left",
+    "moneyNote": "Counts issued invoices and approved expenses on this project’s jobs.",
+    "status": {
+      "PLANNED": "Planned",
+      "ACTIVE": "Active",
+      "ON_HOLD": "On hold",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "details": "Description"
+  },
+  "time": {
+    "title": "My time",
+    "description": "How long you worked on each job, from your start, pause and submit taps.",
+    "weeks": "Choose a week",
+    "previous": "Previous week",
+    "thisWeek": "This week",
+    "next": "Next week",
+    "weekTotal": "Week total",
+    "range": "{from} to {to}",
+    "duration": "{hours} h {minutes} min",
+    "now": "now",
+    "emptyTitle": "No time this week",
+    "emptyBody": "Time appears once you start work on a job.",
+    "note": "Times in {timeZone}. A job counts from Start work until you pause or submit it."
   }
 }

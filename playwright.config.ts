@@ -1,3 +1,4 @@
+import { cpus } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -17,9 +18,10 @@ export const OWNER_STATE = 'e2e/.auth/owner.json';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  // Half the CPU cores: the web app, API and database share the machine with the
-  // browsers, and accessibility checks are heavy. More workers caused time-outs.
-  workers: '50%',
+  // Half the CPU cores, at most 8: the web app, API and database share the machine
+  // with the browsers, accessibility checks are heavy, and the local test database
+  // answers one query at a time. More workers caused time-outs.
+  workers: Math.max(1, Math.min(8, Math.floor(cpus().length / 2))),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',

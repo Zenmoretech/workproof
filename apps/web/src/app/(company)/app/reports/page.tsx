@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { JOB_STATUSES } from '@workproof/shared';
 import { Button } from '@/components/ui/button';
+import { PrintButton } from '@/features/finance/components/PrintButton';
 import { todayIn } from '@/features/jobs/time';
+import type { StaffLane } from '@/features/jobs/types';
 import { AiSummary } from '@/features/reports/components/AiSummary';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
@@ -13,6 +15,8 @@ export const metadata: Metadata = { title: 'Reports' };
 
 type Name = 'operations' | 'quality' | 'financial' | 'receivables';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f-]{36}$/i;
+const control = 'h-touch rounded-md border bg-background px-3 text-base';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- report shapes vary by report */
 type Report = {
@@ -93,10 +97,52 @@ export default async function ReportsPage({
     ...(money ? (['financial', 'receivables'] as const) : []),
   ];
   const name: Name = names.includes(sp.report as Name) ? (sp.report as Name) : 'operations';
-  const qs = `from=${from}&to=${to}`;
-  const report = perms.includes('report.read')
-    ? await serverGet<Report>(`/reports/${name}?${qs}`)
-    : null;
+  // Filters (spec §6.10): date, branch, team member, job type, customer and status.
+  const filters: Record<string, string> = { from, to };
+  for (const k of ['branchId', 'jobTypeId', 'customerId', 'assigneeId'] as const) {
+    const v = sp[k];
+    if (v && UUID.test(v)) filters[k] = v;
+  }
+  if (sp.status && (JOB_STATUSES as readonly string[]).includes(sp.status))
+    filters.status = sp.status;
+  const qs = new URLSearchParams(filters).toString();
+  // The extra filter lists load only when asked for (or already in use): fewer
+  // lookups on every report view.
+  const showMore = sp.more === '1' || Object.keys(filters).length > 2;
+  const none = Promise.resolve([] as never[]);
+  const [report, branches, jobTypes, customers, staff] = await Promise.all([
+    perms.includes('report.read') ? serverGet<Report>(`/reports/${name}?${qs}`) : null,
+    !showMore
+      ? none
+      : me.membership?.branchId === null
+        ? serverGet<{ id: string; name: string; status: string }[]>('/branches').then(
+            (x) => x ?? [],
+          )
+        : Promise.resolve([]),
+    showMore ? serverGet<{ id: string; name: string }[]>('/job-types').then((x) => x ?? []) : none,
+    showMore
+      ? serverGet<{ id: string; name: string }[]>('/customers?limit=100').then((x) => x ?? [])
+      : none,
+    showMore && perms.includes('job.read')
+      ? serverGet<StaffLane[]>(
+          `/scheduling/staff?from=${new Date(Date.now() - 86_400_000).toISOString()}&to=${new Date().toISOString()}`,
+        ).then((x) => x ?? [])
+      : Promise.resolve([] as StaffLane[]),
+  ]);
+  const choose = (key: string, label: string, options: { value: string; label: string }[]) =>
+    options.length > 0 && (
+      <label className="space-y-1 text-sm font-medium">
+        <span className="block">{label}</span>
+        <select name={key} defaultValue={filters[key] ?? ''} className={control}>
+          <option value="">{t('any')}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
 
   if (!report) {
     return (
@@ -112,9 +158,10 @@ export default async function ReportsPage({
   return (
     <div className="max-w-5xl space-y-4">
       <PageHeader title={t('title')} description={t('description')} />
-      <nav aria-label={t('choose')} className="flex flex-wrap gap-2">
+      {/* Plain links: a full page load always shows the chosen report. */}
+      <nav aria-label={t('choose')} className="flex flex-wrap gap-2 print:hidden">
         {names.map((n) => (
-          <Link
+          <a
             key={n}
             href={`/app/reports?report=${n}&${qs}`}
             aria-current={n === name ? 'page' : undefined}
@@ -124,17 +171,18 @@ export default async function ReportsPage({
             )}
           >
             {t(`name.${n}`)}
-          </Link>
+          </a>
         ))}
       </nav>
       <form
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border p-4"
+        className="flex flex-wrap items-end gap-3 rounded-lg border p-4 print:hidden"
         aria-label={t('filters')}
       >
         <input type="hidden" name="report" value={name} />
+        {showMore && <input type="hidden" name="more" value="1" />}
         <label className="space-y-1 text-sm font-medium">
-          <span>{t('from')}</span>
+          <span className="block">{t('from')}</span>
           <input
             type="date"
             name="from"
@@ -143,7 +191,7 @@ export default async function ReportsPage({
           />
         </label>
         <label className="space-y-1 text-sm font-medium">
-          <span>{t('to')}</span>
+          <span className="block">{t('to')}</span>
           <input
             type="date"
             name="to"
@@ -151,7 +199,42 @@ export default async function ReportsPage({
             className="h-touch rounded-md border bg-background px-3 text-base"
           />
         </label>
+        {choose(
+          'branchId',
+          t('branch'),
+          branches
+            .filter((b) => b.status === 'ACTIVE')
+            .map((b) => ({ value: b.id, label: b.name })),
+        )}
+        {choose(
+          'assigneeId',
+          t('person'),
+          staff.map((p) => ({ value: p.userId, label: p.name })),
+        )}
+        {choose(
+          'jobTypeId',
+          t('jobType'),
+          jobTypes.map((x) => ({ value: x.id, label: x.name })),
+        )}
+        {choose(
+          'customerId',
+          t('customer'),
+          customers.map((c) => ({ value: c.id, label: c.name })),
+        )}
+        {choose(
+          'status',
+          t('status'),
+          JOB_STATUSES.map((x) => ({ value: x, label: ts(x) })),
+        )}
         <Button type="submit">{t('show')}</Button>
+        {!showMore && (
+          <a
+            href={`/app/reports?report=${name}&${qs}&more=1`}
+            className="inline-flex h-touch items-center text-sm font-medium text-primary underline"
+          >
+            {t('moreFilters')}
+          </a>
+        )}
         {perms.includes('report.export') && (
           // A plain link: the browser downloads the CSV with the session cookie.
           <a
@@ -161,6 +244,7 @@ export default async function ReportsPage({
             {t('csv')}
           </a>
         )}
+        {perms.includes('report.export') && <PrintButton />}
       </form>
       <p className="text-xs text-muted-foreground" data-testid="report-meta">
         {t('meta', {
@@ -291,7 +375,9 @@ export default async function ReportsPage({
           ])}
         />
       )}
-      <AiSummary from={from} to={to} />
+      <div className="print:hidden">
+        <AiSummary from={from} to={to} />
+      </div>
     </div>
   );
 }

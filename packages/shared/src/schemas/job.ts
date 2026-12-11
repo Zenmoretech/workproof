@@ -27,6 +27,13 @@ const priority = z.preprocess(
 );
 export const reasonText = z.string().trim().min(3, 'too_short').max(1000);
 
+/**
+ * The version the editor last saw (spec §12 optimistic locking). When given and
+ * the record has changed since, the server refuses the edit instead of silently
+ * overwriting someone else's changes.
+ */
+export const editVersion = z.number().int().min(1).optional();
+
 const scheduleOrder = (v: { scheduledStart?: string | null; scheduledEnd?: string | null }) =>
   !v.scheduledStart || !v.scheduledEnd || new Date(v.scheduledEnd) > new Date(v.scheduledStart);
 const schedulePair = (v: { scheduledStart?: string | null; scheduledEnd?: string | null }) =>
@@ -38,6 +45,7 @@ export const createJobSchema = z
     siteId: z.string().uuid().nullable().optional(),
     jobTypeId: z.string().uuid().nullable().optional(),
     branchId: z.string().uuid().nullable().optional(),
+    projectId: z.string().uuid().nullable().optional(),
     title: z.string().trim().min(1, 'required').max(200),
     description: optionalText(4000),
     instructions: optionalText(4000),
@@ -70,6 +78,7 @@ export const updateJobSchema = z
     priority,
     siteId: z.string().uuid().nullable(),
     branchId: z.string().uuid().nullable(),
+    projectId: z.string().uuid().nullable(),
     scheduledStart: isoDate.nullable(),
     scheduledEnd: isoDate.nullable(),
     estimatedMinutes: z.number().int().min(1).max(10_080).nullable(),
@@ -77,9 +86,13 @@ export const updateJobSchema = z
     approvalPolicy: z.enum(APPROVAL_POLICIES),
     requiredEvidence: requiredEvidenceSchema,
     overrideReason: reasonText,
+    version: z.number().int().min(1),
   })
   .partial()
-  .refine((v) => Object.keys(v).some((k) => k !== 'overrideReason'), 'nothing_to_update')
+  .refine(
+    (v) => Object.keys(v).some((k) => k !== 'overrideReason' && k !== 'version'),
+    'nothing_to_update',
+  )
   .refine(
     (v) => (v.scheduledStart === undefined) === (v.scheduledEnd === undefined) && schedulePair(v),
     { path: ['scheduledEnd'], message: 'schedule_pair' },

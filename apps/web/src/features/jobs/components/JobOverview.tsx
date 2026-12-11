@@ -97,6 +97,23 @@ export function JobOverview({
               <dt className="text-muted-foreground">{t('when')}</dt>
               <dd className="font-medium">{when}</dd>
             </div>
+            {job.project && (
+              <div>
+                <dt className="text-muted-foreground">{t('project')}</dt>
+                <dd className="font-medium">
+                  {customerHref ? (
+                    <Link
+                      href={`/app/projects/${job.project.id}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {job.project.number} {job.project.name}
+                    </Link>
+                  ) : (
+                    `${job.project.number} ${job.project.name}`
+                  )}
+                </dd>
+              </div>
+            )}
             {job.site && (
               <div className="sm:col-span-2">
                 <dt className="text-muted-foreground">{t('site')}</dt>
@@ -195,7 +212,10 @@ function EditJob({
   const id = useId();
   const start = job.scheduledStart ? utcToZoned(job.scheduledStart, timeZone) : null;
   const end = job.scheduledEnd ? utcToZoned(job.scheduledEnd, timeZone) : null;
-  const conflict = error instanceof ApiError && error.code === 'CONFLICT' ? error : null;
+  // A stale copy (someone else saved first) is a CONFLICT too, but not a schedule clash.
+  const stale =
+    error instanceof ApiError && error.details?.some((d) => d.field === 'version') ? error : null;
+  const conflict = error instanceof ApiError && error.code === 'CONFLICT' && !stale ? error : null;
 
   return (
     <form
@@ -216,6 +236,8 @@ function EditJob({
           instructions: text('instructions'),
           materials: text('materials'),
           description: text('description'),
+          // Refused if someone else changed the job since this page loaded.
+          version: job.version,
         };
         if (day && from && to) {
           body.scheduledStart = zonedToUtc(day, `${from}:00`, timeZone).toISOString();

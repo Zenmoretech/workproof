@@ -1,18 +1,24 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { withTenant, type Prisma, type TenantTx } from '@workproof/db';
+import { prisma, withTenant, type Prisma, type TenantTx } from '@workproof/db';
 import {
   EVIDENCE_UPLOAD_POLICY,
   checkUpload,
+  type EvidenceLibraryQuery,
   type EvidenceUploadUrlInput,
   type UpdateEvidenceInput,
 } from '@workproof/shared';
+import { scanner, type ScanResult } from '../../adapters/scanner/clamav';
 import { storage } from '../../adapters/storage/s3';
+import { dayStart, nextDay } from '../../common/dates';
 import { AppError } from '../../common/errors/app-error';
+import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { recordActivity } from '../../common/events/activity';
 import type { AuthContext } from '../../types/express';
+import { jobScope } from '../jobs/jobs.policy';
 import { loadJob, type Ctx } from '../jobs/jobs.service';
 import * as jobsRepo from '../jobs/jobs.repository';
 import { assertCanUpload, bytesMatchType } from './evidence.policy';
+import { queueThumbnail } from './thumbnails';
 
 const UPLOAD_TTL = 15 * 60;
 const VIEW_TTL = 5 * 60;
@@ -73,6 +79,17 @@ async function toDto(e: EvidenceRow, names: Map<string, string>) {
           reason: e.deletionReason,
         }
       : null,
+    /** NOT_SCANNED when no virus scanner is set up (spec §19). */
+    scanStatus: e.scanStatus,
+    /** A small preview image, when one has been made. */
+    thumbnailUrl:
+      e.status === 'AVAILABLE' && e.thumbnailKey
+        ? await storage.downloadUrl(e.thumbnailKey, {
+            contentType: 'image/webp',
+            fileName: 'preview.webp',
+            ttlSeconds: VIEW_TTL,
+          })
+        : null,
     /** A short-lived link to view the file (spec §6.7 signed URLs). */
     url:
       e.status === 'AVAILABLE'
@@ -202,7 +219,7 @@ export async function complete(ctx: Ctx, jobId: string, evidenceId: string) {
     if (size > maxBytes) break;
     hash.update(buf);
   }
-  const problem =
+  let problem: string | null =
     size === 0
       ? 'empty'
       : size > maxBytes
@@ -211,19 +228,43 @@ export async function complete(ctx: Ctx, jobId: string, evidenceId: string) {
           ? 'content_mismatch'
           : null;
 
+  // Virus scan (spec §19) when a scanner is set up; an infected file is refused.
+  let scan: ScanResult = { status: 'NOT_SCANNED' };
+  if (!problem && scanner.enabled) {
+    const again = await storage.read(e.objectKey);
+    scan = again ? await scanner.scan(again) : { status: 'FAILED' };
+    if (scan.status === 'INFECTED') problem = 'infected';
+  }
+  const scanData = scanner.enabled
+    ? { scanStatus: scan.status, scannedAt: new Date() }
+    : { scanStatus: 'NOT_SCANNED' as const };
+
   const updated = await withTenant(auth.tenantId, async (tx) => {
     if (problem) {
-      const r = await tx.evidenceFile.update({ where: { id: e.id }, data: { status: 'REJECTED' } });
+      const r = await tx.evidenceFile.update({
+        where: { id: e.id },
+        data: { status: 'REJECTED', ...scanData },
+      });
       await audit(tx, ctx, jobId, {
         action: 'evidence.rejected',
-        metadata: { evidenceId: e.id, problem },
+        metadata: {
+          evidenceId: e.id,
+          problem,
+          ...(scan.status === 'INFECTED' ? { signature: scan.signature } : {}),
+        },
       });
       return r;
     }
     const sha256Hash = hash.digest('hex');
     const r = await tx.evidenceFile.update({
       where: { id: e.id },
-      data: { status: 'AVAILABLE', sha256Hash, sizeBytes: size, receivedAt: new Date() },
+      data: {
+        status: 'AVAILABLE',
+        sha256Hash,
+        sizeBytes: size,
+        receivedAt: new Date(),
+        ...scanData,
+      },
     });
     await audit(tx, ctx, jobId, {
       action: 'evidence.uploaded',
@@ -235,6 +276,7 @@ export async function complete(ctx: Ctx, jobId: string, evidenceId: string) {
         evidenceType: e.evidenceType,
         visibility: e.visibility,
         captureSource: e.captureSource,
+        scanStatus: scanData.scanStatus,
       },
     });
     return r;
@@ -242,10 +284,13 @@ export async function complete(ctx: Ctx, jobId: string, evidenceId: string) {
   if (problem) {
     throw new AppError(
       'VALIDATION_ERROR',
-      'This file was refused: it is not the type it says it is, or it is empty or too large.',
+      problem === 'infected'
+        ? 'This file was refused: the virus scan found a threat in it.'
+        : 'This file was refused: it is not the type it says it is, or it is empty or too large.',
       [{ field: 'file', issue: problem }],
     );
   }
+  queueThumbnail(auth.tenantId, updated.id);
   return toDto(updated, await namesFor([updated]));
 }
 
@@ -371,4 +416,65 @@ export async function decideDeletion(
     });
   });
   return list(auth, jobId);
+}
+
+// ---------------------------------------------------------------------------
+// Evidence library: every job's evidence the person may see, newest first
+// ---------------------------------------------------------------------------
+
+export async function library(auth: AuthContext, q: EvidenceLibraryQuery) {
+  // Looked up outside the transaction: the global client must not run inside one.
+  const { timezone } = await prisma.tenant.findUniqueOrThrow({
+    where: { id: auth.tenantId },
+    select: { timezone: true },
+  });
+  const page = await withTenant(auth.tenantId, async (tx) => {
+    const rows = await tx.evidenceFile.findMany({
+      where: {
+        status: 'AVAILABLE',
+        deletedAt: null,
+        job: { AND: [jobScope(auth), ...(q.customerId ? [{ customerId: q.customerId }] : [])] },
+        ...(q.jobId ? { jobId: q.jobId } : {}),
+        ...(q.evidenceType ? { evidenceType: q.evidenceType } : {}),
+        ...(q.visibility ? { visibility: q.visibility } : {}),
+        ...(q.from || q.to
+          ? {
+              receivedAt: {
+                ...(q.from ? { gte: dayStart(q.from, timezone) } : {}),
+                ...(q.to ? { lt: dayStart(nextDay(q.to), timezone) } : {}),
+              },
+            }
+          : {}),
+      },
+      include: {
+        job: {
+          select: {
+            id: true,
+            jobNumber: true,
+            title: true,
+            customer: { select: { id: true, name: true } },
+          },
+        },
+      },
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: decodeCursor(q.cursor)! }, skip: 1 } : {}),
+    });
+    return toCursorPage(rows, q.limit);
+  });
+  const names = await namesFor(page.items);
+  return {
+    nextCursor: page.nextCursor,
+    items: await Promise.all(
+      page.items.map(async (r) => ({
+        ...(await toDto(r, names)),
+        job: {
+          id: r.job.id,
+          number: `J-${r.job.jobNumber}`,
+          title: r.job.title,
+          customer: r.job.customer,
+        },
+      })),
+    ),
+  };
 }
