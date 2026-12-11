@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { ok } from '../../common/http/response';
+import { history } from './customers.history';
 import { z } from 'zod';
 import {
   createContactSchema,
@@ -58,6 +60,11 @@ customersRouter.get(
   read,
   validate({ params: id, query: timelineQuery }),
   c.activity,
+);
+
+// Jobs, quotes, invoices, payments and complaints for this customer (spec §6.3).
+customersRouter.get('/:id/history', read, validate({ params: id }), async (req, res) =>
+  ok(req, res, await history(req.auth!, (req.valid!.params as { id: string }).id)),
 );
 
 customersRouter.get('/:id/sites', read, validate({ params: id }), c.listSites);

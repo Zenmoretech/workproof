@@ -54,6 +54,7 @@ model Tenant {
   jobSequence      Int          @default(1000) @map("job_sequence")
   quoteSequence    Int          @default(1000) @map("quote_sequence")
   invoiceSequence  Int          @default(1000) @map("invoice_sequence")
+  projectSequence  Int          @default(1000) @map("project_sequence")
   /// Why the company was suspended, by platform staff (F16).
   statusReason     String?      @map("status_reason")
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -75,6 +76,7 @@ model Tenant {
   quotes                  Quote[]
   invoices                Invoice[]
   expenses                Expense[]
+  projects                Project[]
   integrations            Integration[]
   integrationEvents       IntegrationEvent[]
   aiRequests              AiRequest[]
@@ -335,6 +337,7 @@ model Customer {
   jobs     Job[]
   quotes   Quote[]
   invoices Invoice[]
+  projects Project[]
 
   @@index([tenantId, status, createdAt])
   @@index([tenantId, name])
@@ -357,7 +360,8 @@ model CustomerSite {
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  jobs Job[]
+  jobs     Job[]
+  projects Project[]
 
   @@index([tenantId, customerId])
   @@map("customer_sites")
@@ -603,6 +607,8 @@ model Job {
   customerId          String         @map("customer_id") @db.Uuid
   siteId              String?        @map("site_id") @db.Uuid
   jobTypeId           String?        @map("job_type_id") @db.Uuid
+  /// The project this job belongs to (construction, multi-visit work).
+  projectId           String?        @map("project_id") @db.Uuid
   title               String
   description         String?
   /// What staff must know on site: gate codes, hazards, who to ask for.
@@ -629,6 +635,8 @@ model Job {
   overdueNotifiedAt   DateTime?      @map("overdue_notified_at") @db.Timestamptz(6)
   /// Counts submissions; each approval request names the submission it is about.
   approvalVersion     Int            @default(0) @map("approval_version")
+  /// Goes up with every edit, so two people cannot overwrite each other (spec §12).
+  version             Int            @default(1)
   createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -637,6 +645,7 @@ model Job {
   site        CustomerSite?          @relation(fields: [siteId], references: [id], onDelete: Restrict)
   jobType     JobType?               @relation(fields: [jobTypeId], references: [id], onDelete: SetNull)
   branch      Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  project     Project?               @relation(fields: [projectId], references: [id], onDelete: SetNull)
   checklist   ChecklistTemplate?     @relation(fields: [checklistTemplateId], references: [id], onDelete: Restrict)
   assignments JobAssignment[]
   tasks       JobTask[]
@@ -651,7 +660,48 @@ model Job {
   @@index([tenantId, status, scheduledStart])
   @@index([tenantId, scheduledStart])
   @@index([tenantId, customerId])
+  @@index([projectId])
   @@map("jobs")
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+/// A project groups jobs for one customer: a fit-out, a building, a service contract.
+model Project {
+  id            String        @id @default(uuid()) @db.Uuid
+  tenantId      String        @map("tenant_id") @db.Uuid
+  /// Shown as P-1001. Unique within the company.
+  projectNumber Int           @map("project_number")
+  customerId    String        @map("customer_id") @db.Uuid
+  siteId        String?       @map("site_id") @db.Uuid
+  name          String
+  description   String?
+  status        ProjectStatus @default(PLANNED)
+  startDate     DateTime?     @map("start_date") @db.Date
+  endDate       DateTime?     @map("end_date") @db.Date
+  /// Optional budget in the company currency.
+  budget        Decimal?      @db.Decimal(18, 4)
+  currency      String        @db.Char(3)
+  createdBy     String?       @map("created_by") @db.Uuid
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  site     CustomerSite? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  jobs     Job[]
+
+  @@unique([tenantId, projectNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, customerId])
+  @@map("projects")
 }
 
 enum AssignmentStatus {
@@ -775,6 +825,13 @@ enum CaptureSource {
   UNKNOWN
 }
 
+enum EvidenceScanStatus {
+  NOT_SCANNED
+  CLEAN
+  INFECTED
+  FAILED
+}
+
 model EvidenceFile {
   id                  String             @id @default(uuid()) @db.Uuid
   tenantId            String             @map("tenant_id") @db.Uuid
@@ -796,6 +853,11 @@ model EvidenceFile {
   visibility          EvidenceVisibility @default(INTERNAL)
   evidenceType        EvidenceType       @default(OTHER) @map("evidence_type")
   caption             String?
+  /// Small preview made by the server for images; the original is never changed.
+  thumbnailKey        String?            @map("thumbnail_key")
+  /// Virus scan of the stored file (spec §19). NOT_SCANNED when no scanner is set up.
+  scanStatus          EvidenceScanStatus @default(NOT_SCANNED) @map("scan_status")
+  scannedAt           DateTime?          @map("scanned_at") @db.Timestamptz(6)
   checklistItemId     String?            @map("checklist_item_id") @db.Uuid
   deletionRequestedAt DateTime?          @map("deletion_requested_at") @db.Timestamptz(6)
   deletionRequestedBy String?            @map("deletion_requested_by") @db.Uuid
@@ -993,6 +1055,7 @@ model Quote {
   createdBy     String?     @map("created_by") @db.Uuid
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version       Int         @default(1)
 
   tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   customer Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -1057,6 +1120,7 @@ model Invoice {
   createdBy     String?       @map("created_by") @db.Uuid
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version       Int           @default(1)
 
   tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   customer Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)

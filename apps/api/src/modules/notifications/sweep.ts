@@ -2,6 +2,7 @@ import { prisma, withTenant } from '@workproof/db';
 import { SCHEDULED_WORK_STATUSES } from '@workproof/shared';
 import { activeMembersWith } from '../../common/members';
 import { logger } from '../../common/logger';
+import { retryThumbnails } from '../evidence/thumbnails';
 import { retryEvents } from '../integrations/integrations.service';
 import { deliverEmails, queueNotifications, retryFailedEmails } from './notifications.service';
 
@@ -65,6 +66,8 @@ export async function runSweeps(opts: { now?: Date; tenantIds?: string[] } = {})
       await retryFailedEmails(tenantId);
       // Failed provider events (webhooks) get another go once their wait is over.
       await retryEvents(tenantId);
+      // Evidence thumbnails that were not made right after upload.
+      await retryThumbnails(tenantId, now);
     } catch (err) {
       logger.error({ err: (err as Error).message, tenantId }, 'notification sweep failed');
     }

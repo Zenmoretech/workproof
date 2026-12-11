@@ -6,6 +6,7 @@ import {
   type UpdateQuoteInput,
 } from '@workproof/shared';
 import { email as mailer } from '../../adapters/email/provider';
+import { assertOneUpdated, assertVersion } from '../../common/concurrency';
 import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import type { AuthContext } from '../../types/express';
@@ -42,6 +43,7 @@ function toDto(q: QuoteRow) {
   return {
     id: q.id,
     number: formatQuoteNumber(q.quoteNumber),
+    version: q.version,
     status: statusOf(q),
     customer: { id: q.customer.id, name: q.customer.name },
     currency: c,
@@ -125,12 +127,19 @@ export function create(ctx: Ctx, input: CreateQuoteInput) {
 export function update(ctx: Ctx, id: string, input: UpdateQuoteInput) {
   return withTenant(ctx.auth.tenantId, async (tx) => {
     const q = await load(tx, id);
+    assertVersion(input.version, q.version);
     if (q.status !== 'DRAFT') {
       throw new AppError(
         'INVALID_TRANSITION',
         'Only a draft quote can be changed. Copy it into a new quote instead.',
       );
     }
+    // Claim this version first (spec §12): a parallel edit then matches nothing.
+    const claimed = await tx.quote.updateMany({
+      where: { id, version: q.version },
+      data: { version: { increment: 1 } },
+    });
+    assertOneUpdated(claimed.count);
     const currency = input.currency ?? q.currency;
     const data: Prisma.QuoteUpdateInput = {
       currency,
@@ -152,7 +161,7 @@ export function update(ctx: Ctx, id: string, input: UpdateQuoteInput) {
       entityType: 'quote',
       entityId: id,
       action: 'quote.updated',
-      after: { fields: Object.keys(input) },
+      after: { fields: Object.keys(input).filter((k) => k !== 'version') },
     });
     return toDto(await load(tx, id));
   });

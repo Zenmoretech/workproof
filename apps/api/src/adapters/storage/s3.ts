@@ -1,6 +1,6 @@
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import {
@@ -42,6 +42,8 @@ export interface ObjectStorage {
   ): Promise<string>;
   /** The stored bytes, or null when nothing was uploaded under that key. */
   read(key: string): Promise<Readable | null>;
+  /** Stores a file the server made itself (thumbnails). Never used for originals. */
+  write(key: string, body: Buffer, contentType: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,6 +118,11 @@ const localStorage: ObjectStorage = {
     }
     return createReadStream(file);
   },
+  async write(key, body) {
+    await ensureLocalDir(key);
+    // 'wx': an existing file is never replaced.
+    await writeFile(localPath(key), body, { flag: 'wx' });
+  },
 };
 
 export async function ensureLocalDir(key: string) {
@@ -170,6 +177,11 @@ function s3Storage(): ObjectStorage {
         if (err instanceof S3ServiceException && err.$metadata.httpStatusCode === 404) return null;
         throw err;
       }
+    },
+    async write(key, body, contentType) {
+      await client.send(
+        new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }),
+      );
     },
   };
 }

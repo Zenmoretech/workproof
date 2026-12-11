@@ -46,6 +46,12 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   /** "openai" calls the real service with the company's own key; "mock" is for development and tests. */
   AI_PROVIDER: z.enum(['openai', 'mock']).default('openai'),
+  /**
+   * Virus scanning of uploaded evidence (spec §19): a ClamAV daemon (clamd).
+   * Unset: files are stored and marked "not scanned".
+   */
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65_535).default(3310),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 

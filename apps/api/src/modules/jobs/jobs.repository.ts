@@ -27,6 +27,7 @@ export const detailInclude = {
     },
   },
   branch: { select: { id: true, name: true } },
+  project: { select: { id: true, projectNumber: true, name: true } },
   tasks: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
   checklist: {
     select: {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { reasonText } from './job';
+import { editVersion, reasonText } from './job';
 
 /** F12 quotes, invoices, payments and expenses (spec §6.9). Money travels as decimal strings. */
 
@@ -46,7 +46,10 @@ export const createQuoteSchema = z.object({
   validUntil: day.nullable().optional(),
 });
 export type CreateQuoteInput = z.infer<typeof createQuoteSchema>;
-export const updateQuoteSchema = createQuoteSchema.omit({ customerId: true }).partial();
+export const updateQuoteSchema = createQuoteSchema
+  .omit({ customerId: true })
+  .partial()
+  .extend({ version: editVersion });
 export type UpdateQuoteInput = z.infer<typeof updateQuoteSchema>;
 
 export const quoteDecisionSchema = z.object({
@@ -64,7 +67,8 @@ export const createInvoiceSchema = z.object({
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
 export const updateInvoiceSchema = createInvoiceSchema
   .omit({ customerId: true, jobId: true })
-  .partial();
+  .partial()
+  .extend({ version: editVersion });
 export type UpdateInvoiceInput = z.infer<typeof updateInvoiceSchema>;
 
 export const issueInvoiceSchema = z.object({ dueAt: day.nullable().optional() });

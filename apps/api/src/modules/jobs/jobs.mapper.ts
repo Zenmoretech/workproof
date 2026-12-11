@@ -76,6 +76,11 @@ export function toJobDto(job: JobDetailRow, names: Names, auth: AuthContext) {
         }
       : null,
     branch: job.branch,
+    project: job.project
+      ? { id: job.project.id, number: `P-${job.project.projectNumber}`, name: job.project.name }
+      : null,
+    /** Send back with an edit: refused if someone else changed the job since. */
+    version: job.version,
     billable: job.billable,
     approvalPolicy: job.approvalPolicy,
     requiredEvidence: job.requiredEvidence,

@@ -4,15 +4,18 @@ import { expensesRouter } from './modules/expenses/expenses.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.routes';
 import { adminRouter, aiRouter } from './modules/platform/platform.routes';
+import { projectsRouter } from './modules/projects/projects.routes';
 import { quotesRouter } from './modules/quotes/quotes.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { activityRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { checklistsRouter, jobTypesRouter } from './modules/checklists/checklists.routes';
+import { evidenceLibraryRouter } from './modules/evidence/library.routes';
 import { storageRouter } from './modules/evidence/storage.routes';
 import { jobsRouter } from './modules/jobs/jobs.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { schedulingRouter } from './modules/scheduling/scheduling.routes';
+import { timeRouter } from './modules/time/time.routes';
 import { branchesRouter } from './modules/branches/branches.routes';
 import { customersRouter } from './modules/customers/customers.routes';
 import { healthRouter } from './modules/health/health.routes';
@@ -42,6 +45,9 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/scheduling': schedulingRouter,
   '/notifications': notificationsRouter,
   '/storage': storageRouter,
+  '/evidence': evidenceLibraryRouter,
+  '/projects': projectsRouter,
+  '/time': timeRouter,
   '/approvals': approvalsRouter,
   '/quotes': quotesRouter,
   '/invoices': invoicesRouter,
