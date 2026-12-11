@@ -30,6 +30,7 @@ export const ACTION_GROUPS = [
   'expense',
   'integration',
   'project',
+  'service_plan',
   'activity',
 ] as const;
 

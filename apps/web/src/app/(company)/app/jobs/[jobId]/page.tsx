@@ -3,7 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { RecordDetail } from '@/components/shared/RecordDetail';
 import { ChecklistForm } from '@/features/jobs/components/ChecklistForm';
+import { CopyJobButton } from '@/features/jobs/components/CopyJobButton';
 import { JobActions } from '@/features/jobs/components/JobActions';
+import { LiveChanges } from '@/features/jobs/components/LiveChanges';
 import {
   LiveJobPeople,
   LiveJobStatus,
@@ -55,6 +57,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
       fullLogHref={`/app/jobs/${job.id}/activity`}
     >
       <div className="space-y-4">
+        <LiveChanges jobId={job.id} />
         <JobProgress job={job} />
         <JobTabs
           jobId={job.id}
@@ -69,6 +72,11 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
             userId={me.user.id}
             canOverride={perms.includes('job.close')}
           />
+          {perms.includes('job.create') && (
+            <div className="mt-4 border-t pt-4">
+              <CopyJobButton jobId={job.id} />
+            </div>
+          )}
         </Panel>
         <JobOverview
           job={job}

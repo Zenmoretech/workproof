@@ -45,7 +45,8 @@
     "approvals": "Approvals",
     "finance": "Finance",
     "capture": "Capture",
-    "myJobs": "My jobs"
+    "myJobs": "My jobs",
+    "servicePlans": "Service plans"
   },
   "settings": {
     "title": "Settings",
@@ -262,7 +263,11 @@
     "branch_invalid": "Choose a branch from the list.",
     "permission_invalid": "One of these permissions cannot be given to company roles.",
     "phone_invalid": "Enter a phone number using digits, spaces, + ( ) or -.",
-    "coordinates_pair": "Give both latitude and longitude, or neither."
+    "coordinates_pair": "Give both latitude and longitude, or neither.",
+    "limit_users": "Your plan's limit on people is reached. Remove someone or move to a bigger plan to invite more.",
+    "limit_jobs": "This month's new jobs on your plan are used up. Move to a bigger plan or wait for next month.",
+    "limit_storage": "Your plan's storage is full. Move to a bigger plan to upload more.",
+    "location_required": "This kind of job records where photos are taken. Allow location and try again."
   },
   "categories": {
     "cleaning": "Cleaning",
@@ -329,7 +334,9 @@
     "readOnly": "You can view these settings. Only administrators can change them.",
     "defaultLanguage": "Default language",
     "currencyHint": "Used for new quotes and invoices. Existing documents keep their own currency.",
-    "unchanged": "No changes to save."
+    "unchanged": "No changes to save.",
+    "locationRetention": "Keep photo locations for (days)",
+    "locationRetentionHint": "Only for job types that record location. After this, the location is removed from the photo's record."
   },
   "settingsBranches": {
     "addTitle": "Add a branch",
@@ -432,7 +439,10 @@
           "body": "They will be able to sign in to this company again with their current role.",
           "button": "Reactivate"
         }
-      }
+      },
+      "skills": "Skills",
+      "skillsHint": "Separate with commas. Used to find the right person on the dispatch board.",
+      "skillsPlaceholder": "e.g. Deep cleaning, Plumbing, AC repair"
     },
     "inviteButton": "Invite people"
   },
@@ -732,7 +742,8 @@
       "invoice": "Invoice",
       "expense": "Expense",
       "integration": "Integration",
-      "project": "Project"
+      "project": "Project",
+      "service_plan": "Service plan"
     },
     "group": {
       "company": "Company settings",
@@ -752,7 +763,8 @@
       "payment": "Payments",
       "expense": "Expenses",
       "integration": "Integrations",
-      "project": "Projects"
+      "project": "Projects",
+      "service_plan": "Service plans"
     },
     "fields": {
       "name": "Name",
@@ -937,6 +949,12 @@
         "created": "Created the project",
         "updated": "Changed the project",
         "status_changed": "Changed the project status"
+      },
+      "service_plan": {
+        "created": "Created the service plan",
+        "updated": "Changed the service plan",
+        "paused": "Paused the service plan",
+        "resumed": "Resumed the service plan"
       }
     }
   },
@@ -1218,6 +1236,10 @@
       "done": "Done",
       "todo": "Not yet",
       "cancelled": "This job was cancelled. Its record is kept."
+    },
+    "copy": {
+      "button": "Copy job",
+      "hint": "Makes a new draft with the same customer, site, type, instructions and tasks. You choose the date and people."
     }
   },
   "evidence": {
@@ -1277,14 +1299,22 @@
       "visibility": "Who can see it",
       "internal": "Only our team",
       "customerVisible": "Our team and the customer",
-      "upload": "Upload"
+      "upload": "Upload",
+      "location": {
+        "requiredNotice": "This kind of job records where photos are taken. Your location is read once, when you upload a photo, and is not tracked.",
+        "optionalNotice": "You can add where this photo was taken. Your location is read once, only if you tick the box.",
+        "share": "Add my location to this photo",
+        "denied": "Your location could not be read. Allow location for this site in your browser settings, then try again."
+      }
     },
     "scan": {
       "NOT_SCANNED": "Not virus-scanned (no scanner set up)",
       "CLEAN": "Virus scan: no threats found",
       "INFECTED": "Virus scan: a threat was found",
       "FAILED": "Virus scan could not run"
-    }
+    },
+    "deviceLocation": "Device said it was at {lat}, {lng} (within about {accuracy} m). Not proof.",
+    "openMap": "Open map"
   },
   "calendar": {
     "title": "Calendar",
@@ -1328,7 +1358,9 @@
     "noClashes": "No clashes.",
     "reason": "Reason for the change",
     "cancel": "Cancel",
-    "confirm": "Confirm move"
+    "confirm": "Confirm move",
+    "skillFilter": "Skill",
+    "anySkill": "Any skill"
   },
   "jobSetup": {
     "types": {
@@ -1353,7 +1385,14 @@
       "empty": "No job types yet.",
       "inactive": "Not in use",
       "withChecklist": "checklist: {name}",
-      "edit": "Edit"
+      "edit": "Edit",
+      "location": "Record where photos are taken",
+      "locationHint": "Off unless you need it. The person is told before their location is read, and it is kept only for your company's retention period.",
+      "locationOption": {
+        "OFF": "Off",
+        "OPTIONAL": "Optional (the person chooses)",
+        "REQUIRED": "Required"
+      }
     },
     "checklists": {
       "title": "Checklists",
@@ -1389,6 +1428,24 @@
       "NUMBER": "Number",
       "DATE": "Date",
       "SELECT": "Choice"
+    },
+    "starters": {
+      "title": "Start from a ready-made job type",
+      "description": "Each one adds a job type with its checklist and photo rules. You can change everything afterwards.",
+      "showAll": "Show all industries",
+      "showMine": "Show my industry only",
+      "items": "{count, plural, one {# checklist item} other {# checklist items}}",
+      "added": "Added",
+      "add": "Add {name}",
+      "category": {
+        "cleaning": "Cleaning",
+        "maintenance": "Maintenance",
+        "construction": "Construction",
+        "facilities": "Facilities",
+        "landscaping": "Landscaping",
+        "pest_control": "Pest control",
+        "other": "Other"
+      }
     }
   },
   "notifications": {
@@ -2033,5 +2090,80 @@
     "emptyTitle": "No time this week",
     "emptyBody": "Time appears once you start work on a job.",
     "note": "Times in {timeZone}. A job counts from Start work until you pause or submit it."
+  },
+  "servicePlans": {
+    "title": "Service plans",
+    "description": "Repeating visits for a customer. Visits are made as normal jobs two weeks ahead.",
+    "new": "New service plan",
+    "newTitle": "New service plan",
+    "name": "Plan name",
+    "namePlaceholder": "e.g. Weekly office clean",
+    "customer": "Customer",
+    "chooseCustomer": "Choose a customer",
+    "site": "Site",
+    "noSite": "No particular site",
+    "jobType": "Job type",
+    "noJobType": "No job type",
+    "repeats": "Repeats",
+    "frequency": {
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly"
+    },
+    "everyWeeks": "Every how many weeks",
+    "everyMonths": "Every how many months",
+    "onDays": "On these days",
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "weekdayShort": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "dayOfMonth": "Day of the month",
+    "dayOfMonthHint": "1 to 28, so every month has that day.",
+    "startTime": "Start time",
+    "duration": "Minutes per visit",
+    "startsOn": "First day",
+    "endsOn": "Last day (optional)",
+    "instructions": "Instructions",
+    "tasks": "Tasks",
+    "tasksHint": "One task per line. Every visit gets them.",
+    "people": "People",
+    "horizonNote": "Visits for the next two weeks are made straight away, then a day at a time. Changing the plan later does not change visits already made.",
+    "create": "Create plan",
+    "pause": "Pause plan",
+    "resume": "Resume plan",
+    "emptyTitle": "No service plans yet",
+    "emptyBody": "Set up repeating visits once, and the jobs are made for you.",
+    "nextVisit": "Next visit {day}",
+    "noMoreVisits": "No more visits",
+    "paused": "Paused",
+    "ruleWeekly": "{n, plural, one {Every week} other {Every # weeks}} on {days} at {time}",
+    "ruleMonthly": "{n, plural, one {Every month} other {Every # months}} on day {day} at {time}",
+    "back": "All service plans",
+    "lasts": "{minutes} minutes per visit",
+    "period": "Runs",
+    "fromTo": "From {from} to {to}",
+    "fromOn": "From {from}, no end date",
+    "nobody": "Nobody yet",
+    "nextVisits": "Next visit days",
+    "visits": "Visits made",
+    "noVisits": "No visits made yet."
+  },
+  "live": {
+    "jobChanged": "This job was just changed by someone else.",
+    "listChanged": "Jobs were just changed.",
+    "show": "Show latest"
   }
 }

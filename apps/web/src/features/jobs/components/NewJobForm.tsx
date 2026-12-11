@@ -308,6 +308,11 @@ export function NewJobForm({
                   {' '}
                   · {s.branch?.name ?? t('allBranches')}
                 </span>
+                {s.skills && s.skills.length > 0 && (
+                  <span className="block text-xs text-muted-foreground">
+                    {s.skills.join(' · ')}
+                  </span>
+                )}
               </span>
             </label>
           ))}

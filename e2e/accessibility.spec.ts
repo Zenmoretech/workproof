@@ -41,6 +41,8 @@ const PAGES = [
   '/app/settings/integrations',
   '/app/settings/subscription',
   '/app/projects',
+  '/app/service-plans',
+  '/app/service-plans?new',
   '/app/projects?new',
   '/app/evidence',
   '/staff',

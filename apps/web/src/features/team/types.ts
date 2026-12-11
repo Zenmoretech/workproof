@@ -15,6 +15,8 @@ export interface Member {
   branch: { id: string; name: string } | null;
   jobTitle: string | null;
   employmentType: EmploymentType | null;
+  /** What the person can do, for matching people to jobs (spec §6.2). */
+  skills: string[];
   lastLoginAt: string | null;
   joinedAt: string;
   /** Only present for viewers who may edit users. */

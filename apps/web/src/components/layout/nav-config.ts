@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ListChecks,
+  Repeat,
   Receipt,
   ScrollText,
   Send,
@@ -91,6 +92,12 @@ const C = {
     permission: 'job.read',
     module: 'projects',
   },
+  servicePlans: {
+    href: '/app/service-plans',
+    labelKey: 'servicePlans',
+    icon: Repeat,
+    permission: 'job.create',
+  },
   evidence: {
     href: '/app/evidence',
     labelKey: 'evidence',
@@ -148,6 +155,7 @@ export const COMPANY_NAV: NavEntry[] = [
   C.customers,
   C.team,
   C.projects,
+  C.servicePlans,
   C.evidence,
   C.approvals,
   {

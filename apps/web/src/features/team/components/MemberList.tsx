@@ -85,6 +85,15 @@ export function MemberList({ members }: { members: Member[] }) {
                     {m.email}
                     {m.jobTitle ? ` · ${m.jobTitle}` : ''}
                   </p>
+                  {m.skills?.length > 0 && (
+                    <p className="mt-1 flex flex-wrap gap-1">
+                      {m.skills.map((sk) => (
+                        <span key={sk} className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                          {sk}
+                        </span>
+                      ))}
+                    </p>
+                  )}
                 </div>
                 <div className="text-sm">
                   <RoleName role={m.role} />

@@ -8,6 +8,8 @@ export interface Company {
   baseCurrency: string;
   defaultLanguage: string;
   businessCategory: string | null;
+  /** Days to keep precise evidence locations (spec §8). */
+  locationRetentionDays?: number;
   status: string;
 }
 

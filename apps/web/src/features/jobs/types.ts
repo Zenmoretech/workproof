@@ -17,7 +17,12 @@ export interface JobSummary {
   priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
   customer: { id: string; name: string };
   site: { id: string; label: string; address: string } | null;
-  jobType: { id: string; name: string } | null;
+  jobType: {
+    id: string;
+    name: string;
+    /** Whether evidence on this job records where it was taken (spec §8). */
+    locationCapture?: 'OFF' | 'OPTIONAL' | 'REQUIRED';
+  } | null;
   branchId: string | null;
   scheduledStart: string | null;
   scheduledEnd: string | null;
@@ -134,7 +139,12 @@ export interface Evidence {
   uploadedBy: { id: string; name: string | null };
   receivedAt: string | null;
   sha256Hash: string | null;
-  deviceReported: { capturedAt: string | null; source: 'CAMERA' | 'GALLERY' | 'UNKNOWN' };
+  deviceReported: {
+    capturedAt: string | null;
+    source: 'CAMERA' | 'GALLERY' | 'UNKNOWN';
+    /** Where the device said it was; may be wrong or faked (spec §8). Removed after retention. */
+    location?: { latitude: number; longitude: number; accuracyM: number | null } | null;
+  };
   deletionRequest: {
     at: string;
     by: { id: string; name: string | null } | null;
@@ -147,6 +157,8 @@ export interface StaffLane {
   userId: string;
   name: string;
   jobTitle: string | null;
+  /** What the person can do (spec §6.2), to match people to jobs. */
+  skills?: string[];
   role: { key: string; name: string };
   branch: { id: string; name: string } | null;
   jobs: number;
@@ -175,6 +187,8 @@ export interface JobType {
   approvalPolicy: Job['approvalPolicy'];
   checklist: { familyId: string; name: string | null } | null;
   requiredEvidence: Job['requiredEvidence'];
+  /** Whether evidence records where it was taken (spec §8): off unless the company turns it on. */
+  locationCapture?: 'OFF' | 'OPTIONAL' | 'REQUIRED';
   status: 'ACTIVE' | 'INACTIVE';
 }
 

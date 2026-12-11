@@ -46,6 +46,11 @@ export function DispatchBoard({
   const hydrated = useHydrated();
   const [move, setMove] = useState<Move | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  // Skill filter (spec §6.5): only people who can do this kind of work.
+  const [skill, setSkill] = useState('');
+  const skills = [...new Set(lanes.flatMap((l) => l.skills ?? []))].sort((a, b) =>
+    a.localeCompare(b),
+  );
   const names = new Map(lanes.map((l) => [l.userId, l.name]));
 
   const laneJobs = (userId: string) =>
@@ -76,11 +81,31 @@ export function DispatchBoard({
     if (job && userId !== UNASSIGNED) open(job, userId);
   }
 
-  const allLanes = [{ userId: UNASSIGNED, name: t('unassigned') } as StaffLane, ...lanes];
+  const shown = skill ? lanes.filter((l) => l.skills?.includes(skill)) : lanes;
+  const allLanes = [{ userId: UNASSIGNED, name: t('unassigned') } as StaffLane, ...shown];
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t('hint')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{t('hint')}</p>
+        {skills.length > 0 && (
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{t('skillFilter')}</span>
+            <select
+              value={skill}
+              onChange={(e) => setSkill(e.target.value)}
+              className="h-touch rounded-md border bg-background px-2 text-sm"
+            >
+              <option value="">{t('anySkill')}</option>
+              {skills.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <ul className="space-y-2" aria-label={t('lanes')}>
         {allLanes.map((lane) => {
           const list = laneJobs(lane.userId);
@@ -98,7 +123,17 @@ export function DispatchBoard({
               data-testid="dispatch-lane"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold">{lane.name}</h2>
+                <h2 className="text-sm font-semibold">
+                  {lane.name}
+                  {(lane.skills ?? []).map((s) => (
+                    <span
+                      key={s}
+                      className="ms-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </h2>
                 {lane.userId !== UNASSIGNED && (
                   <p className="text-xs text-muted-foreground">
                     {lane.branch?.name ?? t('allBranches')} ·{' '}

@@ -16,6 +16,29 @@ import { queueUpload } from '@/offline/queue';
 
 const ACCEPT = Object.keys(EVIDENCE_UPLOAD_POLICY.types).join(',');
 
+interface Place {
+  latitude: number;
+  longitude: number;
+  accuracyM: number | null;
+}
+
+/** Where the device says it is, read once, only when a photo is saved (never tracked). */
+function currentPlace(): Promise<Place | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null);
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      (p) =>
+        resolve({
+          latitude: Math.round(p.coords.latitude * 1e6) / 1e6,
+          longitude: Math.round(p.coords.longitude * 1e6) / 1e6,
+          accuracyM: Number.isFinite(p.coords.accuracy) ? Math.round(p.coords.accuracy) : null,
+        }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    ),
+  );
+}
+
 /**
  * Capture evidence (spec §5, §6.6, §6.7): camera or file picker, type, caption,
  * visibility. The file is kept on the device and uploaded by the offline queue,
@@ -29,7 +52,11 @@ export function EvidenceCapture({
   checklistItemId,
   canChooseVisibility,
 }: {
-  job: { id: string; number: string };
+  job: {
+    id: string;
+    number: string;
+    jobType?: { locationCapture?: 'OFF' | 'OPTIONAL' | 'REQUIRED' } | null;
+  };
   userId: string;
   checklistItemId?: string;
   /** Managers decide what the customer sees; staff uploads start internal. */
@@ -47,6 +74,10 @@ export function EvidenceCapture({
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Location only where the job type asks for it (spec §8, §19: no tracking by default).
+  const locationMode = job.jobType?.locationCapture ?? 'OFF';
+  const [shareLocation, setShareLocation] = useState(locationMode === 'REQUIRED');
+  const [noLocation, setNoLocation] = useState(false);
 
   useEffect(() => {
     if (!file || !file.type.startsWith('image/')) {
@@ -72,8 +103,15 @@ export function EvidenceCapture({
   async function save(form: HTMLFormElement) {
     if (!file) return;
     setBusy(true);
+    setNoLocation(false);
     const f = new FormData(form);
     const caption = String(f.get('caption') ?? '').trim();
+    const place = locationMode !== 'OFF' && shareLocation ? await currentPlace() : null;
+    if (locationMode === 'REQUIRED' && !place) {
+      setNoLocation(true);
+      setBusy(false);
+      return;
+    }
     await queueUpload(
       {
         userId,
@@ -90,6 +128,7 @@ export function EvidenceCapture({
           captureSource: source,
           // The device's clock: shown as reported by the device, never trusted.
           clientCapturedAt: new Date(file.lastModified || Date.now()).toISOString(),
+          ...(place ? { location: place } : {}),
         },
       },
       file,
@@ -110,6 +149,28 @@ export function EvidenceCapture({
     >
       {saved > 0 && <Alert tone="success" title={t('saved', { count: saved })} />}
       {problem && <Alert tone="error" title={t(`problem.${problem}`)} />}
+      {noLocation && <Alert tone="error" title={t('location.denied')} />}
+      {locationMode !== 'OFF' && (
+        <div
+          className="space-y-2 rounded-xl border bg-muted/40 p-3 text-sm"
+          data-testid="location-notice"
+        >
+          <p>
+            {t(locationMode === 'REQUIRED' ? 'location.requiredNotice' : 'location.optionalNotice')}
+          </p>
+          {locationMode === 'OPTIONAL' && (
+            <label className="flex min-h-touch items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={shareLocation}
+                onChange={(e) => setShareLocation(e.target.checked)}
+              />
+              {t('location.share')}
+            </label>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Button

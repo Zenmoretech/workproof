@@ -32,13 +32,14 @@ export function CompanyForm({ company, canEdit }: { company: Company; canEdit: b
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const next = {
+    const next: Record<string, unknown> = {
       name: String(f.get('name') ?? ''),
       businessCategory: String(f.get('businessCategory') ?? ''),
       countryCode: String(f.get('countryCode') ?? ''),
       timezone: String(f.get('timezone') ?? ''),
       baseCurrency: String(f.get('baseCurrency') ?? ''),
       defaultLanguage: String(f.get('defaultLanguage') ?? ''),
+      locationRetentionDays: Number(f.get('locationRetentionDays') || 90),
     };
     // Send only what changed, so the activity log shows exactly what was edited.
     const changes = Object.fromEntries(
@@ -138,6 +139,23 @@ export function CompanyForm({ company, canEdit }: { company: Company; canEdit: b
                 <option value="en">English</option>
                 <option value="ta">தமிழ்</option>
               </Select>
+            )}
+          </Field>
+          <Field
+            label={t('locationRetention')}
+            hint={t('locationRetentionHint')}
+            error={err.locationRetentionDays}
+          >
+            {(a) => (
+              <Input
+                id={a.id}
+                name="locationRetentionDays"
+                type="number"
+                min={1}
+                max={3650}
+                defaultValue={company.locationRetentionDays ?? 90}
+                aria-describedby={a.describedBy}
+              />
             )}
           </Field>
         </div>

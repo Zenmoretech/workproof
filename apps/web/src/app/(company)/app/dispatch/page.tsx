@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DispatchBoard } from '@/features/jobs/components/DispatchBoard';
+import { LiveChanges } from '@/features/jobs/components/LiveChanges';
 import { staffForDay } from '@/features/jobs/server';
 import { addDays, formatDay, todayIn, zonedToUtc } from '@/features/jobs/time';
 import type { JobSummary } from '@/features/jobs/types';
@@ -50,6 +51,7 @@ export default async function DispatchPage({
           {t('next')}
         </Link>
       </div>
+      <LiveChanges />
       <DispatchBoard
         key={day}
         day={day}
