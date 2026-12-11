@@ -18,6 +18,7 @@ export function toMemberDto(m: MemberRow, opts: { sensitive: boolean }) {
     branch: m.branch ? { id: m.branch.id, name: m.branch.name } : null,
     jobTitle: m.jobTitle,
     employmentType: m.employmentType,
+    skills: m.skills,
     lastLoginAt: m.user.lastLoginAt?.toISOString() ?? null,
     joinedAt: m.createdAt.toISOString(),
     ...(opts.sensitive ? { phone: m.phone, employeeNumber: m.employeeNumber } : {}),

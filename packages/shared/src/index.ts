@@ -2,6 +2,7 @@ export * from './constants/permissions';
 export * from './constants/roles';
 export * from './constants/statuses';
 export * from './constants/modules';
+export * from './constants/starter-templates';
 export * from './access';
 export * from './state-machines/job';
 export * from './money';

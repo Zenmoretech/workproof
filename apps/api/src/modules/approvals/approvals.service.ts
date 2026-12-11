@@ -13,6 +13,7 @@ import { activeMembersWith } from '../../common/members';
 import { hashToken, newToken } from '../../common/security/tokens';
 import { env } from '../../config/env';
 import type { AuthContext } from '../../types/express';
+import { publish } from '../events/events';
 import { jobScope } from '../jobs/jobs.policy';
 import { deliverEmails, queueNotifications } from '../notifications/notifications.service';
 
@@ -707,6 +708,7 @@ export async function decideByLink(token: string, input: ApprovalDecisionInput, 
     return { fx, receipt };
   });
   await sendAfterCommit(link.tenantId, result.fx);
+  publish(link.tenantId, { type: 'approval' });
   return result.receipt;
 }
 

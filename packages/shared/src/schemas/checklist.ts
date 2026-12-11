@@ -16,6 +16,10 @@ export type ChecklistResponseType = (typeof CHECKLIST_RESPONSE_TYPES)[number];
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
+/** Whether evidence for a job type records where it was taken (spec §25: off, optional or required). */
+export const LOCATION_CAPTURE = ['OFF', 'OPTIONAL', 'REQUIRED'] as const;
+export type LocationCapture = (typeof LOCATION_CAPTURE)[number];
+
 export const createJobTypeSchema = z.object({
   name: z.string().trim().min(1, 'required').max(120),
   description: optionalText(1000),
@@ -26,6 +30,7 @@ export const createJobTypeSchema = z.object({
   /** Any version id of the checklist new jobs of this type should use. */
   checklistTemplateId: z.string().uuid().nullable().optional(),
   requiredEvidence: requiredEvidenceSchema.optional(),
+  locationCapture: z.enum(LOCATION_CAPTURE).optional(),
 });
 export type CreateJobTypeInput = z.infer<typeof createJobTypeSchema>;
 

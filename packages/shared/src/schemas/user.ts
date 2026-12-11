@@ -32,6 +32,8 @@ export const updateUserSchema = z
     employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
     phone: z.string().trim().max(40).nullable(),
     employeeNumber: z.string().trim().max(60).nullable(),
+    /** What the person can do (spec §6.5), e.g. "AC service". Shown on the dispatch board. */
+    skills: z.array(z.string().trim().min(1, 'required').max(40)).max(20),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'nothing_to_update');

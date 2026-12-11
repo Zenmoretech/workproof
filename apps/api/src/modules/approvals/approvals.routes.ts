@@ -13,6 +13,7 @@ import { limit, rateLimitStore as store } from '../../common/middleware/rate-lim
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
+import { publishOnSuccess } from '../events/events';
 import * as service from './approvals.service';
 
 /**
@@ -52,7 +53,7 @@ approvalsRouter.post(
     ),
 );
 
-approvalsRouter.use(authenticate(), tenantContext);
+approvalsRouter.use(authenticate(), tenantContext, publishOnSuccess('approval'));
 
 approvalsRouter.get(
   '/',

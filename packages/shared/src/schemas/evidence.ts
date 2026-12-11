@@ -29,6 +29,18 @@ export const evidenceUploadUrlSchema = z.object({
   /** Untrusted metadata from the device. */
   clientCapturedAt: z.iso.datetime({ offset: true }).nullable().optional(),
   captureSource: z.enum(CAPTURE_SOURCES).default('UNKNOWN'),
+  /**
+   * Untrusted: where the device says it was, sent only when the job type asks for
+   * location and the person agreed (spec §8). Kept only for the company's retention period.
+   */
+  location: z
+    .object({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+      accuracyM: z.number().min(0).max(100_000).nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
 export type EvidenceUploadUrlInput = z.infer<typeof evidenceUploadUrlSchema>;
 

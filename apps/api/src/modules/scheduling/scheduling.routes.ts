@@ -102,6 +102,7 @@ schedulingRouter.get(
         select: {
           userId: true,
           jobTitle: true,
+          skills: true,
           branch: { select: { id: true, name: true } },
           role: { select: { key: true, name: true } },
           user: { select: { name: true } },
@@ -109,10 +110,15 @@ schedulingRouter.get(
         orderBy: { user: { name: 'asc' } },
       }),
     );
+    // Skill filter (spec §6.5), case-insensitive.
+    const wanted = q.skill?.toLowerCase();
+    const lanes = wanted
+      ? members.filter((m) => m.skills.some((s) => s.toLowerCase() === wanted))
+      : members;
     const assignments = await withTenant(auth.tenantId, (tx) =>
       tx.jobAssignment.findMany({
         where: {
-          userId: { in: members.map((m) => m.userId) },
+          userId: { in: lanes.map((m) => m.userId) },
           assignmentStatus: { not: 'REMOVED' },
           job: {
             status: { in: [...ACTIVE_JOB_STATUSES] },
@@ -123,12 +129,13 @@ schedulingRouter.get(
         select: { userId: true, job: { select: { scheduledStart: true, scheduledEnd: true } } },
       }),
     );
-    const data = members.map((m) => {
+    const data = lanes.map((m) => {
       const mine = assignments.filter((a) => a.userId === m.userId);
       return {
         userId: m.userId,
         name: m.user.name,
         jobTitle: m.jobTitle,
+        skills: m.skills,
         role: m.role,
         branch: m.branch,
         jobs: mine.length,

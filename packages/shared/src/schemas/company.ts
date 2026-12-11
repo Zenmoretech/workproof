@@ -16,6 +16,8 @@ export const updateCompanySchema = z
     baseCurrency: currencySchema,
     defaultLanguage: z.enum(APP_LANGUAGES),
     businessCategory: z.enum(BUSINESS_CATEGORIES),
+    /** Days to keep precise evidence locations (spec §8). */
+    locationRetentionDays: z.number().int().min(1).max(3650),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'nothing_to_update');

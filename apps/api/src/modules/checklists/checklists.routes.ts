@@ -47,6 +47,21 @@ jobTypesRouter.post(
   async (req: Request, res: Response) =>
     created(req, res, await service.createJobType(ctx(req), req.valid!.body as CreateJobTypeInput)),
 );
+/** Industry starter templates (Release 1.1): list them, and add one as the company's own job type. */
+jobTypesRouter.get('/starters', read, async (req: Request, res: Response) =>
+  ok(req, res, await service.listStarters(req.auth!)),
+);
+jobTypesRouter.post(
+  '/starters/:key',
+  manage,
+  validate({ params: z.object({ key: z.string().regex(/^[a-z_]{1,60}$/) }) }),
+  async (req: Request, res: Response) =>
+    created(
+      req,
+      res,
+      await service.addStarter(ctx(req), (req.valid!.params as { key: string }).key),
+    ),
+);
 jobTypesRouter.patch(
   '/:id',
   manage,

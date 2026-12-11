@@ -2094,6 +2094,42 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /job-types/starters:
+    get:
+      tags: [Job setup]
+      operationId: getJobTypesStarters
+      summary: 'Industry starter templates (job type, checklist, evidence rules) and whether each is already added'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /job-types/starters/{key}:
+    post:
+      tags: [Job setup]
+      operationId: postJobTypesStartersByKey
+      summary: 'Add a starter template as the company’s own job type with its checklist (checklist.manage)'
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /job-types/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3135,6 +3171,114 @@ paths:
                 }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /jobs/{id}/duplicate:
+    post:
+      tags: [Jobs]
+      operationId: postJobsByIdDuplicate
+      summary: 'Copy a job as a new draft: same customer, site, type and details, no schedule or people (job.create)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /recurring-jobs:
+    get:
+      tags: [Jobs]
+      operationId: getRecurringJobs
+      summary: 'Service plans: repeating visits, weekly or monthly (job.read)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Jobs]
+      operationId: postRecurringJobs
+      summary: 'Create a service plan; its visits for the next two weeks are made straight away (job.create)'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /recurring-jobs/{id}:
+    get:
+      tags: [Jobs]
+      operationId: getRecurringJobsById
+      summary: 'A service plan with its visits'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Jobs]
+      operationId: patchRecurringJobsById
+      summary: 'Change, pause or resume a service plan; send version to refuse stale edits. Visits already made stay'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /events:
+    get:
+      tags: [Jobs]
+      operationId: getEvents
+      summary: 'Live updates as server-sent events. Each "change" event carries only a type (job, jobs, approval) and an id; re-read the record through the API'
+      responses:
+        '200':
+          description: 'An open text/event-stream'
+          content: { text/event-stream: { schema: { type: string } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
   /expenses:
     get:
       tags: [Finance]

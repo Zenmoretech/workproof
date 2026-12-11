@@ -32,6 +32,7 @@ import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
 import * as approvals from '../approvals/approvals.service';
 import { evidenceRouter } from '../evidence/evidence.routes';
+import { publishOnSuccess } from '../events/events';
 import * as service from './jobs.service';
 
 /**
@@ -56,7 +57,7 @@ const params = (req: Request) =>
   req.valid!.params as { id: string; taskId?: string; itemId?: string };
 const body = <T>(req: Request) => req.valid!.body as T;
 
-jobsRouter.use(authenticate(), tenantContext);
+jobsRouter.use(authenticate(), tenantContext, publishOnSuccess('job'));
 
 jobsRouter.get('/', read, validate({ query: jobListQuery }), async (req: Request, res: Response) =>
   paginated(req, res, await service.list(req.auth!, req.valid!.query as JobListQuery)),
@@ -67,6 +68,15 @@ jobsRouter.post(
   validate({ body: createJobSchema }),
   async (req: Request, res: Response) =>
     created(req, res, await service.create(ctx(req), body<CreateJobInput>(req))),
+);
+
+// Copy a job into a new draft (spec §6.4).
+jobsRouter.post(
+  '/:id/duplicate',
+  requirePermission('job.create'),
+  validate({ params: id }),
+  async (req: Request, res: Response) =>
+    created(req, res, await service.duplicate(ctx(req), params(req).id)),
 );
 
 jobsRouter.get('/:id', read, validate({ params: id }), async (req: Request, res: Response) =>

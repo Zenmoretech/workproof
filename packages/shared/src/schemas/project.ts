@@ -18,8 +18,14 @@ const money = z
 export const PROJECT_STATUSES = ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-const datesInOrder = (v: { startDate?: string | null; endDate?: string | null }) =>
-  !v.startDate || !v.endDate || v.startDate <= v.endDate;
+const datesInOrder = (v: {
+  startDate?: string | null;
+  endDate?: string | null;
+  startsOn?: string | null;
+  endsOn?: string | null;
+}) =>
+  (!v.startDate || !v.endDate || v.startDate <= v.endDate) &&
+  (!v.startsOn || !v.endsOn || v.startsOn <= v.endsOn);
 
 export const createProjectSchema = z
   .object({
@@ -89,3 +95,65 @@ export const timeQuery = z
     { path: ['to'], message: 'range_too_long' },
   );
 export type TimeQuery = z.infer<typeof timeQuery>;
+
+// ---------------------------------------------------------------------------
+// Recurring jobs and service plans (Release 1.1)
+// ---------------------------------------------------------------------------
+
+export const RECURRENCE_FREQUENCIES = ['WEEKLY', 'MONTHLY'] as const;
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time_invalid');
+
+const recurrenceRules = (
+  v: { frequency?: string; weekdays?: number[]; dayOfMonth?: number | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (v.frequency === 'WEEKLY' && !(v.weekdays && v.weekdays.length > 0)) {
+    ctx.addIssue({ code: 'custom', path: ['weekdays'], message: 'required' });
+  }
+  if (v.frequency === 'MONTHLY' && !v.dayOfMonth) {
+    ctx.addIssue({ code: 'custom', path: ['dayOfMonth'], message: 'required' });
+  }
+};
+
+export const createRecurringJobSchema = z
+  .object({
+    customerId: z.string().uuid(),
+    siteId: z.string().uuid().nullable().optional(),
+    jobTypeId: z.string().uuid().nullable().optional(),
+    title: z.string().trim().min(1, 'required').max(200),
+    instructions: optionalText(4000),
+    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).optional(),
+    tasks: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+    assigneeIds: z.array(z.string().uuid()).max(20).optional(),
+    frequency: z.enum(RECURRENCE_FREQUENCIES),
+    interval: z.number().int().min(1).max(52).default(1),
+    /** WEEKLY: 1 = Monday … 7 = Sunday. */
+    weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+    /** MONTHLY: 1–28, so every month has that day. */
+    dayOfMonth: z.number().int().min(1).max(28).nullable().optional(),
+    startTime: hhmm,
+    durationMinutes: z.number().int().min(5).max(1440),
+    startsOn: day,
+    endsOn: day.nullable().optional(),
+  })
+  .superRefine(recurrenceRules)
+  .refine(datesInOrder, { path: ['endsOn'], message: 'date_order' });
+export type CreateRecurringJobInput = z.infer<typeof createRecurringJobSchema>;
+
+/** Changes apply to visits not created yet; visits already made stay as they are. */
+export const updateRecurringJobSchema = z
+  .object({
+    title: z.string().trim().min(1, 'required').max(200),
+    instructions: optionalText(4000),
+    priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']),
+    tasks: z.array(z.string().trim().min(1).max(200)).max(50),
+    assigneeIds: z.array(z.string().uuid()).max(20),
+    startTime: hhmm,
+    durationMinutes: z.number().int().min(5).max(1440),
+    endsOn: day.nullable(),
+    active: z.boolean(),
+    version: editVersion,
+  })
+  .partial()
+  .refine((v) => Object.keys(v).some((k) => k !== 'version'), 'nothing_to_update');
+export type UpdateRecurringJobInput = z.infer<typeof updateRecurringJobSchema>;

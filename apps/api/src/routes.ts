@@ -6,6 +6,7 @@ import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.rout
 import { adminRouter, aiRouter } from './modules/platform/platform.routes';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { quotesRouter } from './modules/quotes/quotes.routes';
+import { recurringRouter } from './modules/recurring/recurring.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { activityRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -14,6 +15,7 @@ import { evidenceLibraryRouter } from './modules/evidence/library.routes';
 import { storageRouter } from './modules/evidence/storage.routes';
 import { jobsRouter } from './modules/jobs/jobs.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
+import { eventsRouter } from './modules/events/events';
 import { schedulingRouter } from './modules/scheduling/scheduling.routes';
 import { timeRouter } from './modules/time/time.routes';
 import { branchesRouter } from './modules/branches/branches.routes';
@@ -47,6 +49,8 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/storage': storageRouter,
   '/evidence': evidenceLibraryRouter,
   '/projects': projectsRouter,
+  '/recurring-jobs': recurringRouter,
+  '/events': eventsRouter,
   '/time': timeRouter,
   '/approvals': approvalsRouter,
   '/quotes': quotesRouter,

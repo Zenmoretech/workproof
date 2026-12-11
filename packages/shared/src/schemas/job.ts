@@ -184,6 +184,8 @@ export const calendarQuery = z
     to: isoDate,
     userId: z.string().uuid().optional(),
     branchId: z.string().uuid().optional(),
+    /** Staff lanes: only people with this skill (spec §6.5). */
+    skill: z.string().trim().min(1).max(40).optional(),
   })
   .refine((q) => new Date(q.to) > new Date(q.from), { path: ['to'], message: 'date_range' })
   .refine((q) => new Date(q.to).getTime() - new Date(q.from).getTime() <= 62 * 86_400_000, {

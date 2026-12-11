@@ -9,7 +9,7 @@ const activeAssignments = {
 export const summaryInclude = {
   customer: { select: { id: true, name: true } },
   site: { select: { id: true, label: true, address: true } },
-  jobType: { select: { id: true, name: true } },
+  jobType: { select: { id: true, name: true, locationCapture: true } },
   assignments: activeAssignments,
 } satisfies Prisma.JobInclude;
 

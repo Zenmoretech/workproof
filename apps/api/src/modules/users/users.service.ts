@@ -2,6 +2,7 @@ import { prisma, withTenant, type Prisma } from '@workproof/db';
 import type { InviteUserInput, TimelineQuery, UpdateUserInput } from '@workproof/shared';
 import { email as mailer } from '../../adapters/email/provider';
 import { recordActivity } from '../../common/events/activity';
+import { assertCanAddPerson } from '../../common/plan-limits';
 import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { logger } from '../../common/logger';
@@ -140,6 +141,7 @@ export async function invite(auth: AuthContext, input: InviteUserInput, requestI
   const branchId = input.branchId ?? (auth.branchIds ? auth.branchIds[0]! : null);
   const role = await loadAssignableRole(auth, input.roleId);
   await assertBranchInTenant(auth, branchId);
+  await assertCanAddPerson(auth.tenantId);
 
   const existingUser = await prisma.user.findUnique({ where: { email: input.email } });
   if (existingUser) {
@@ -353,6 +355,26 @@ export async function update(
     for (const k of changedDetails) (data as Record<string, unknown>)[k] = input[k];
     // Sensitive values are not copied into the audit log, only which fields changed.
     events.push({ ...base, action: 'user.updated', after: { fields: changedDetails } });
+  }
+
+  // Skills: tidy (no repeats, case-insensitive) and only saved when they really change.
+  if (input.skills !== undefined) {
+    const seen = new Set<string>();
+    const skills = input.skills.filter((s) => {
+      const k = s.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    if (JSON.stringify(skills) !== JSON.stringify(m.skills)) {
+      (data as Record<string, unknown>).skills = skills;
+      events.push({
+        ...base,
+        action: 'user.updated',
+        before: { skills: m.skills },
+        after: { fields: ['skills'], skills },
+      });
+    }
   }
 
   if (events.length === 0) return toMemberDto(m, { sensitive: canSeeSensitive(auth) });

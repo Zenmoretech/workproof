@@ -5,6 +5,7 @@ import type {
   CreateJobTypeInput,
   UpdateJobTypeInput,
 } from '@workproof/shared';
+import { STARTER_TEMPLATES, starterTemplate } from '@workproof/shared';
 import { AppError } from '../../common/errors/app-error';
 import { recordActivity } from '../../common/events/activity';
 import type { AuthContext } from '../../types/express';
@@ -37,6 +38,7 @@ function toJobTypeDto(t: JobTypeRow, checklistNames: Map<string, string>) {
     defaultPriority: t.defaultPriority,
     billableDefault: t.billableDefault,
     approvalPolicy: t.approvalPolicy,
+    locationCapture: t.locationCapture,
     checklist: t.checklistFamilyId
       ? { familyId: t.checklistFamilyId, name: checklistNames.get(t.checklistFamilyId) ?? null }
       : null,
@@ -300,4 +302,51 @@ export function archiveTemplate(ctx: Ctx, id: string) {
       });
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Industry starter templates (Release 1.1)
+// ---------------------------------------------------------------------------
+
+/** The starter templates, with whether this company already has one by that name. */
+export async function listStarters(auth: AuthContext) {
+  const names = await withTenant(auth.tenantId, (tx) =>
+    tx.jobType.findMany({ select: { name: true } }),
+  );
+  const taken = new Set(names.map((n) => n.name.toLowerCase()));
+  return STARTER_TEMPLATES.map((t) => ({
+    key: t.key,
+    category: t.category,
+    name: t.name,
+    description: t.description,
+    defaultDurationMinutes: t.defaultDurationMinutes,
+    requiredEvidence: t.requiredEvidence,
+    checklistItems: t.checklist.length,
+    added: taken.has(t.name.toLowerCase()),
+  }));
+}
+
+/** Adds a starter as the company's own job type with its checklist. */
+export async function addStarter(ctx: Ctx, key: string) {
+  const t = starterTemplate(key);
+  if (!t) throw AppError.notFound('Template');
+  const type = await createJobType(ctx, {
+    name: t.name,
+    description: t.description,
+    defaultDurationMinutes: t.defaultDurationMinutes,
+    requiredEvidence: t.requiredEvidence,
+  });
+  const checklist = await createTemplate(ctx, {
+    name: t.name,
+    jobTypeId: type.id,
+    items: t.checklist.map((i) => ({
+      section: i.section ?? null,
+      label: i.label,
+      responseType: i.responseType ?? 'CHECKBOX',
+      required: i.required ?? true,
+      evidenceRequired: i.evidenceRequired ?? false,
+      options: i.options,
+    })),
+  });
+  return updateJobType(ctx, type.id, { checklistTemplateId: checklist.id });
 }
