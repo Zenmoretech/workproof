@@ -84,7 +84,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         )}
 
         {project.finance && (
-          <section aria-label={t('money')} className="space-y-2 rounded-lg border p-4">
+          <section
+            aria-label={t('money')}
+            className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+          >
             <h2 className="text-base font-semibold">{t('money')}</h2>
             <dl className="grid gap-3 text-sm sm:grid-cols-3">
               {project.budget && (
@@ -125,7 +128,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           </section>
         )}
 
-        <section aria-label={t('jobs')} className="space-y-2 rounded-lg border p-4">
+        <section
+          aria-label={t('jobs')}
+          className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('jobs')}</h2>
             {perms.includes('job.create') &&

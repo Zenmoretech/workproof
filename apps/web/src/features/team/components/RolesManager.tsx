@@ -47,7 +47,7 @@ export function RolesManager({ roles, catalogue, mine, canManage }: Props) {
           </Button>
         ))}
 
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-xl border bg-card shadow-card">
         {list.items.map((r) => {
           const expanded = open === r.id;
           return (

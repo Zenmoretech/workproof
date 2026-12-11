@@ -85,7 +85,7 @@ export function InvitePanel({
         <Form
           onSubmit={onSubmit}
           disabled={!emailVerified}
-          className="space-y-4 rounded-lg border p-5"
+          className="space-y-4 rounded-xl border bg-card shadow-card p-5"
         >
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <MailPlus aria-hidden className="size-4" />
@@ -161,7 +161,7 @@ export function InvitePanel({
         {open.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('nonePending')}</p>
         ) : (
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y rounded-xl border bg-card shadow-card">
             {open.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">

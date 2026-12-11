@@ -12,7 +12,7 @@ export default async function StaffProfilePage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('profile')}</h1>
-      <dl className="grid gap-2 rounded-lg border p-4 text-sm">
+      <dl className="grid gap-2 rounded-xl border bg-card shadow-card p-4 text-sm">
         <div>
           <dt className="text-muted-foreground">{t('name')}</dt>
           <dd className="font-medium">{me.user.name}</dd>

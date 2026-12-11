@@ -26,7 +26,7 @@ export function BottomNav({
     <nav
       aria-label={tc('mainNav')}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)]',
+        'fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_hsl(213_40%_12%/0.12)] backdrop-blur-md',
         className,
       )}
     >
@@ -40,11 +40,21 @@ export function BottomNav({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground',
-                  active && 'text-primary',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground',
+                  active && 'font-semibold text-primary',
                 )}
               >
-                {Icon && <Icon aria-hidden className="size-5" />}
+                {Icon && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'grid h-7 w-12 place-items-center rounded-full transition-colors',
+                      active && 'bg-accent',
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                )}
                 {t(item.labelKey)}
               </Link>
             </li>

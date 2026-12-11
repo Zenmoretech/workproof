@@ -40,7 +40,7 @@ export function OfflineJobs() {
       {waiting.length > 0 && (
         <section
           aria-labelledby="waiting-heading"
-          className="rounded-lg border border-warning/50 bg-warning/10 p-3"
+          className="rounded-xl border border-warning/50 bg-warning/10 p-3"
         >
           <h2 id="waiting-heading" className="text-sm font-semibold">
             {t('waiting', { count: waiting.length })}
@@ -69,7 +69,7 @@ export function OfflineJobs() {
         ) : (
           <ul className="mt-2 space-y-2">
             {jobs.map((j) => (
-              <li key={j.id} className="rounded-lg border p-3 text-sm">
+              <li key={j.id} className="rounded-xl border bg-card shadow-card p-3 text-sm">
                 <p className="font-medium">
                   {j.number} · {j.title}
                 </p>

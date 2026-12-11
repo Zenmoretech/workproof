@@ -24,7 +24,7 @@ export function SignOutEverywhere() {
   return (
     <section
       aria-labelledby="everywhere-heading"
-      className="max-w-xl space-y-3 rounded-lg border p-5"
+      className="max-w-xl space-y-3 rounded-xl border bg-card shadow-card p-5"
     >
       <h2 id="everywhere-heading" className="text-base font-semibold">
         {t('title')}

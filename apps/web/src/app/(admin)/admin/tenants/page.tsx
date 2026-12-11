@@ -16,7 +16,11 @@ export default async function AdminTenantsPage() {
       <PageHeader title={t('title')} description={t('description')} />
       <ul className="space-y-3">
         {tenants.map((x) => (
-          <li key={x.id} className="space-y-2 rounded-lg border p-4" data-testid="tenant">
+          <li
+            key={x.id}
+            className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+            data-testid="tenant"
+          >
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-medium">{x.name}</p>
               <span

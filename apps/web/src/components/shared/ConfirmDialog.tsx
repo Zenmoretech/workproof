@@ -58,7 +58,7 @@ export function ConfirmDialog({
         e.preventDefault(); // keep React in control of `open`
         if (!busy) onCancel();
       }}
-      className="w-[min(28rem,calc(100vw-2rem))] rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-foreground/40"
+      className="w-[min(28rem,calc(100vw-2rem))] rounded-xl border bg-background p-6 text-foreground shadow-lg backdrop:bg-foreground/40"
     >
       <div className="flex gap-3">
         {destructive && (

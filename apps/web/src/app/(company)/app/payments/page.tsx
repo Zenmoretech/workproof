@@ -25,11 +25,11 @@ export default async function PaymentsPage() {
     <div className="max-w-4xl space-y-4">
       <PageHeader title={t('paymentsTitle')} description={t('paymentsDescription')} />
       {payments.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('invoice.noPayments')}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {payments.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
               <span

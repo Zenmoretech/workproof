@@ -10,7 +10,7 @@ import { ApiError, api } from '@/lib/api-client';
 import type { Expense, Invoice, Quote, TaxRate } from '../types';
 import { LineEditor, blankLine, linesForApi, type EditableLine } from './LineEditor';
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 function useAction() {
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ export function NewDocumentForm({
 
   const customerJobs = (jobs ?? []).filter((j) => j.customer.id === customerId);
   return (
-    <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
+    <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-4">
       <h2 className="text-base font-semibold">{t(kind === 'quote' ? 'newQuote' : 'newInvoice')}</h2>
       {error && <Alert tone="error" title={error} />}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -129,7 +129,7 @@ export function NewDocumentForm({
           name="terms"
           rows={2}
           maxLength={4000}
-          className="w-full rounded-md border bg-background px-3 py-2 text-base"
+          className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
         />
       </label>
       <label className="block space-y-1 text-sm font-medium">
@@ -138,7 +138,7 @@ export function NewDocumentForm({
           name="notes"
           rows={2}
           maxLength={4000}
-          className="w-full rounded-md border bg-background px-3 py-2 text-base"
+          className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
         />
       </label>
       <Button
@@ -423,7 +423,7 @@ export function ReversePayment({ invoiceId, paymentId }: { invoiceId: string; pa
           name="reason"
           required
           minLength={3}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="h-9 rounded-xl border border-input bg-card px-2 text-sm"
         />
       </label>
       <Button type="submit" className="h-9" disabled={busy}>
@@ -462,7 +462,7 @@ export function ExpenseForm({
         };
         if (await run(() => api.post<Expense>('/expenses', body))) reload();
       }}
-      className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3"
+      className="grid gap-3 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-3"
     >
       <h2 className="text-base font-semibold sm:col-span-3">{t('new')}</h2>
       {error && (
@@ -541,7 +541,7 @@ export function ExpenseDecision({ expenseId }: { expenseId: string }) {
           placeholder={t('rejectReason')}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="h-9 rounded-xl border border-input bg-card px-2 text-sm"
         />
         <Button
           variant="outline"

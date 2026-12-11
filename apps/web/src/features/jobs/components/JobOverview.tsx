@@ -261,7 +261,7 @@ function EditJob({
           defaultValue={job.title}
           required
           maxLength={200}
-          className="h-touch w-full rounded-md border bg-background px-3 text-base"
+          className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -274,7 +274,7 @@ function EditJob({
             name="day"
             type="date"
             defaultValue={start?.day}
-            className="h-touch w-full rounded-md border bg-background px-3 text-base"
+            className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
           />
         </div>
         <div className="space-y-1">
@@ -286,7 +286,7 @@ function EditJob({
             name="start"
             type="time"
             defaultValue={start?.time}
-            className="h-touch w-full rounded-md border bg-background px-3 text-base"
+            className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
           />
         </div>
         <div className="space-y-1">
@@ -298,7 +298,7 @@ function EditJob({
             name="end"
             type="time"
             defaultValue={end?.time}
-            className="h-touch w-full rounded-md border bg-background px-3 text-base"
+            className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
           />
         </div>
       </div>
@@ -310,7 +310,7 @@ function EditJob({
           id={`${id}-priority`}
           name="priority"
           defaultValue={job.priority}
-          className="h-touch w-full rounded-md border bg-background px-3 text-base"
+          className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
         >
           {JOB_PRIORITIES.map((p) => (
             <option key={p} value={p}>
@@ -329,7 +329,7 @@ function EditJob({
             name={k}
             defaultValue={job[k] ?? ''}
             rows={2}
-            className="w-full rounded-md border bg-background px-3 py-2 text-base"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
           />
         </div>
       ))}
@@ -344,7 +344,7 @@ function EditJob({
             required
             minLength={3}
             rows={2}
-            className="w-full rounded-md border bg-background px-3 py-2 text-base"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
           />
         </div>
       )}

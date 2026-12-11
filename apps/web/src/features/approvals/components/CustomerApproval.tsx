@@ -39,7 +39,7 @@ export function CustomerApproval({
     return (
       <div
         role="status"
-        className="space-y-2 rounded-lg border border-success/40 bg-success/10 p-4"
+        className="space-y-2 rounded-xl border border-success/40 bg-success/10 p-4"
       >
         <p className="flex items-center gap-2 font-semibold">
           <CheckCircle2 aria-hidden className="size-5" />
@@ -82,7 +82,7 @@ export function CustomerApproval({
           setBusy(false);
         }
       }}
-      className="space-y-4 rounded-lg border p-4"
+      className="space-y-4 rounded-xl border bg-card shadow-card p-4"
     >
       {error && <Alert tone="error" title={error} />}
       <fieldset className="space-y-2">
@@ -115,7 +115,7 @@ export function CustomerApproval({
           maxLength={2000}
           required={decision !== 'approved'}
           minLength={decision === 'approved' ? undefined : 3}
-          className="w-full rounded-md border bg-background px-3 py-2 text-base"
+          className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
         />
       </div>
       <Button type="submit" disabled={busy} aria-busy={busy}>

@@ -25,7 +25,7 @@ export interface ApprovalView {
   overrideReason: string | null;
 }
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 /**
  * A job's approval requests, newest submission first (spec §6.8: actor, time,

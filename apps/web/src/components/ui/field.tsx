@@ -8,7 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const control =
-  'h-touch w-full rounded-md border border-input bg-background px-3 text-base aria-[invalid=true]:border-destructive';
+  'h-touch w-full rounded-xl border border-input bg-card px-3 text-base shadow-card transition-colors hover:border-primary/40 aria-[invalid=true]:border-destructive';
 
 interface FieldProps {
   label: string;

@@ -2,14 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { BUSINESS_CATEGORIES } from '@workproof/shared';
 import { Alert } from '@/components/shared/Alert';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Field, Input, Select } from '@/components/ui/field';
 import { api } from '@/lib/api-client';
-import { countryOptions, currencyOptions, timeZoneOptions } from '@/features/auth/locale-options';
+import { useLocaleLists } from '@/features/auth/use-locale-lists';
 import { useApiForm } from '@/features/auth/use-api-form';
 import type { Company } from '../types';
 
@@ -23,9 +23,11 @@ export function CompanyForm({ company, canEdit }: { company: Company; canEdit: b
   const { busy, formError, fieldErrors, run } = useApiForm();
   const [saved, setSaved] = useState<'saved' | 'unchanged' | null>(null);
 
-  const countries = useMemo(() => countryOptions(locale), [locale]);
-  const zones = useMemo(() => timeZoneOptions(), []);
-  const currencies = useMemo(() => currencyOptions(locale), [locale]);
+  const { countries, zones, currencies } = useLocaleLists(locale, {
+    country: company.countryCode,
+    timeZone: company.timezone,
+    currency: company.baseCurrency,
+  });
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

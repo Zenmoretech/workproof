@@ -103,7 +103,10 @@ export async function CustomerHistory({
     new Date(iso).toLocaleDateString(locale, { timeZone, dateStyle: 'medium' });
 
   return (
-    <section className="space-y-3 rounded-lg border p-5" aria-label={t('title')}>
+    <section
+      className="space-y-3 rounded-xl border bg-card shadow-card p-5"
+      aria-label={t('title')}
+    >
       <h2 className="text-base font-semibold">{t('title')}</h2>
       {history.invoices && history.invoices.outstanding.length > 0 && (
         <p className="text-sm" data-testid="customer-outstanding">

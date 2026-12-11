@@ -44,7 +44,10 @@ export default async function SubscriptionPage() {
         <h2 className="text-lg font-semibold">{t('title')}</h2>
         <p className="text-sm text-muted-foreground">{t('description')}</p>
       </div>
-      <section className="space-y-1 rounded-lg border p-4" aria-label={t('plan')}>
+      <section
+        className="space-y-1 rounded-xl border bg-card shadow-card p-4"
+        aria-label={t('plan')}
+      >
         <p className="text-xl font-semibold">{data.plan?.name ?? t('trial')}</p>
         {data.plan && (
           <p className="text-sm text-muted-foreground">
@@ -58,7 +61,10 @@ export default async function SubscriptionPage() {
             : ''}
         </p>
       </section>
-      <section className="rounded-lg border p-4" aria-labelledby="usage-heading">
+      <section
+        className="rounded-xl border bg-card shadow-card p-4"
+        aria-labelledby="usage-heading"
+      >
         <h3 id="usage-heading" className="text-sm font-semibold">
           {t('usage')}
         </h3>
@@ -68,7 +74,10 @@ export default async function SubscriptionPage() {
           {row(t('storage'), `${gb} GB`, limits.storageGb)}
         </dl>
       </section>
-      <section className="rounded-lg border p-4" aria-labelledby="modules-heading">
+      <section
+        className="rounded-xl border bg-card shadow-card p-4"
+        aria-labelledby="modules-heading"
+      >
         <h3 id="modules-heading" className="text-sm font-semibold">
           {t('modules')}
         </h3>

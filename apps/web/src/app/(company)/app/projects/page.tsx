@@ -68,7 +68,7 @@ export default async function ProjectsPage({
       {projects.length === 0 ? (
         <EmptyState icon={FolderKanban} title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {projects.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
               <div className="min-w-0">

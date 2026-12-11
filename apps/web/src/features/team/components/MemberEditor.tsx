@@ -89,7 +89,7 @@ export function MemberEditor({ member, roles, branches, canAssignRole, isSelf }:
 
   return (
     <div className="space-y-6">
-      <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-5">
+      <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-5">
         <h2 className="text-base font-semibold">{t('details')}</h2>
         {formError && !confirm && <Alert tone="error" title={formError} />}
         {saved && <Alert tone="success" title={t('saved')} />}
@@ -184,7 +184,10 @@ export function MemberEditor({ member, roles, branches, canAssignRole, isSelf }:
       </Form>
 
       {!isSelf && (
-        <section aria-labelledby="access-heading" className="space-y-3 rounded-lg border p-5">
+        <section
+          aria-labelledby="access-heading"
+          className="space-y-3 rounded-xl border bg-card shadow-card p-5"
+        >
           <h2 id="access-heading" className="text-base font-semibold">
             {t('access')}
           </h2>

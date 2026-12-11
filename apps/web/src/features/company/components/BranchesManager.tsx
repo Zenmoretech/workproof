@@ -32,7 +32,7 @@ export function BranchesManager({
       {list.items.length === 0 ? (
         <EmptyState icon={Building2} title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {list.items.map((b) =>
             editing === b.id ? (
               <li key={b.id} className="p-4">
@@ -85,7 +85,7 @@ function AddBranchForm({ onSaved }: { onSaved: (b: Branch) => void }) {
   }
 
   return (
-    <Form onSubmit={onSubmit} className="space-y-3 rounded-lg border p-4">
+    <Form onSubmit={onSubmit} className="space-y-3 rounded-xl border bg-card shadow-card p-4">
       <h2 className="text-sm font-semibold">{t('addTitle')}</h2>
       {formError && <Alert tone="error" title={formError} />}
       <div className="grid gap-3 sm:grid-cols-2">

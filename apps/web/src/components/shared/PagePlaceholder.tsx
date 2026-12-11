@@ -14,7 +14,7 @@ export function PagePlaceholder({ nested = false }: { nested?: boolean }) {
   const Heading = nested ? 'h2' : 'h1';
 
   return (
-    <div className="grid place-items-center rounded-lg border border-dashed px-6 py-16 text-center">
+    <div className="grid place-items-center rounded-xl border bg-card/60 border-dashed px-6 py-16 text-center">
       <Construction aria-hidden className="size-8 text-muted-foreground" />
       <Heading className="mt-3 text-lg font-semibold">{t('comingSoon')}</Heading>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{t('comingSoonBody')}</p>

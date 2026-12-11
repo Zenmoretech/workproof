@@ -1,23 +1,37 @@
+import { FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import type { Invoice, Quote } from '../types';
 
+// Same look as job statuses: soft fill, matching ring, readable text.
+const NEUTRAL = 'bg-muted text-muted-foreground ring-border';
+const INFO = 'bg-accent text-accent-foreground ring-primary/15';
+const GOOD = 'bg-success/10 text-success ring-success/25';
+const WAIT = 'bg-warning/10 text-[hsl(28_90%_26%)] ring-warning/30';
+const BAD = 'bg-destructive/10 text-destructive ring-destructive/25';
 const TONE: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  SENT: 'bg-accent text-accent-foreground',
-  ISSUED: 'bg-accent text-accent-foreground',
-  ACCEPTED: 'bg-success/15',
-  PAID: 'bg-success/15',
-  CONVERTED: 'bg-success/15',
-  PARTIALLY_PAID: 'bg-warning/15',
-  OVERDUE: 'bg-destructive/10 text-destructive',
-  REJECTED: 'bg-destructive/10 text-destructive',
-  EXPIRED: 'bg-muted text-muted-foreground',
-  VOID: 'bg-muted text-muted-foreground line-through',
-  SUBMITTED: 'bg-accent text-accent-foreground',
-  APPROVED: 'bg-success/15',
+  DRAFT: NEUTRAL,
+  SENT: INFO,
+  ISSUED: INFO,
+  ACCEPTED: GOOD,
+  PAID: GOOD,
+  CONVERTED: GOOD,
+  PARTIALLY_PAID: WAIT,
+  OVERDUE: BAD,
+  REJECTED: BAD,
+  EXPIRED: NEUTRAL,
+  VOID: `${NEUTRAL} line-through`,
+  SUBMITTED: INFO,
+  APPROVED: GOOD,
 };
+
+/** Money with thousands separators for lists; the amount itself is unchanged. */
+function grouped(amount: string) {
+  const [whole, cents] = amount.split('.');
+  const n = Number(whole).toLocaleString('en-US');
+  return cents !== undefined ? `${n}.${cents}` : n;
+}
 
 /** A status pill with its words: colour is never the only signal. */
 export function FinanceStatus({ status }: { status: string }) {
@@ -26,8 +40,8 @@ export function FinanceStatus({ status }: { status: string }) {
     <span
       data-testid="finance-status"
       className={cn(
-        'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-        TONE[status] ?? 'bg-muted',
+        'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
+        TONE[status] ?? NEUTRAL,
       )}
     >
       {t(status)}
@@ -124,30 +138,44 @@ export function DocumentList({
   const t = useTranslations('finance');
   if (docs.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
         {t('empty')}
       </p>
     );
   }
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
       {docs.map((d) => (
         <li key={d.id}>
           <Link
             href={`${base}/${d.id}`}
-            className="flex flex-wrap items-center gap-3 p-4 hover:bg-muted/50"
+            className="group flex flex-wrap items-center gap-x-4 gap-y-2 p-4 transition-colors hover:bg-accent/40"
           >
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-primary"
+            >
+              <FileText className="size-5" />
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                {d.number ?? t('draft')} · {d.customer.name}
+              <p className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-bold tabular-nums text-muted-foreground">
+                  {d.number ?? t('draft')}
+                </span>
+                <span className="truncate font-semibold group-hover:text-primary">
+                  {d.customer.name}
+                </span>
               </p>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {d.total} {d.currency}
-                {'balanceDue' in d && d.status !== 'DRAFT'
-                  ? ` · ${t('balanceShort', { amount: d.balanceDue })}`
-                  : ''}
-              </p>
+              {'balanceDue' in d && d.status !== 'DRAFT' && (
+                <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+                  {t('balanceShort', { amount: grouped(d.balanceDue) })}
+                </p>
+              )}
             </div>
+            <p className="text-right font-bold tabular-nums">
+              {grouped(d.total)}{' '}
+              <span className="text-xs font-semibold text-muted-foreground">{d.currency}</span>
+            </p>
             <FinanceStatus status={d.status} />
           </Link>
         </li>

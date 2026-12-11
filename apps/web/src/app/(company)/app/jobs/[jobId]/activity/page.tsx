@@ -47,7 +47,10 @@ export default async function JobActivityPage({
       {views.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('noActivity')}</p>
       ) : (
-        <ol className="divide-y rounded-lg border" aria-label={t('tabs.activity')}>
+        <ol
+          className="divide-y rounded-xl border bg-card shadow-card"
+          aria-label={t('tabs.activity')}
+        >
           {views.map((v) => (
             <ActivityEntry key={v.id} view={v} className="p-4" />
           ))}

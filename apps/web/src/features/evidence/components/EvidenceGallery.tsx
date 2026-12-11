@@ -61,7 +61,11 @@ export function EvidenceGallery({
       {error && <Alert tone="error" title={error} />}
       <ul className="grid gap-4 sm:grid-cols-2">
         {items.map((e) => (
-          <li key={e.id} className="overflow-hidden rounded-lg border" data-testid="evidence-item">
+          <li
+            key={e.id}
+            className="overflow-hidden rounded-xl border bg-card shadow-card"
+            data-testid="evidence-item"
+          >
             {e.url && e.mediaType.startsWith('image/') && (
               // The small preview loads fast on a phone; the original opens on tap.
               <a href={e.url} target="_blank" rel="noopener noreferrer" className="block">
@@ -218,7 +222,7 @@ export function EvidenceGallery({
                     required
                     minLength={3}
                     rows={2}
-                    className="w-full rounded-md border bg-background px-3 py-2 text-base"
+                    className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
                   />
                   <div className="flex gap-2">
                     <Button type="submit" className="h-9">

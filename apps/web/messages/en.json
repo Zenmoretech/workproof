@@ -133,6 +133,17 @@
       "submit": "Join company",
       "invalidTitle": "This invitation is not valid",
       "invalidBody": "It may have expired, been cancelled or already been used. Ask the person who invited you to send a new one."
+    },
+    "brand": {
+      "eyebrow": "Work verification platform",
+      "lead": "Plan the work, prove it was done, get it approved and get paid, all in one place.",
+      "plan": "Plan and dispatch",
+      "planBody": "Schedule jobs, assign the right people and see clashes before they happen.",
+      "proof": "Capture proof on site",
+      "proofBody": "Photos, checklists and notes with a trusted time and fingerprint.",
+      "paid": "Approve and get paid",
+      "paidBody": "Customers approve by link; invoices and payments follow straight away.",
+      "footnote": "Your company’s data is kept separate and private."
     }
   },
   "notFound": {
@@ -180,7 +191,15 @@
     "profile": "Profile",
     "name": "Name",
     "email": "Email",
-    "company": "Company and role"
+    "company": "Company and role",
+    "summary": "{today, plural, =0 {Nothing scheduled today} one {# job today} other {# jobs today}}{alerts, plural, =0 {} one { · # needs attention} other { · # need attention}}",
+    "onlyFeatured": "That’s today’s only job.",
+    "featured": {
+      "now": "Now",
+      "today": "Today",
+      "next": "Up next",
+      "open": "Open job"
+    }
   },
   "offlinePage": {
     "title": "You are offline",
@@ -1193,7 +1212,13 @@
       "overrideSubmit": "Record decision",
       "error": "That did not work. Please try again."
     },
-    "project": "Project"
+    "project": "Project",
+    "progress": {
+      "label": "Job progress",
+      "done": "Done",
+      "todo": "Not yet",
+      "cancelled": "This job was cancelled. Its record is kept."
+    }
   },
   "evidence": {
     "trustNote": "Times and fingerprints marked as recorded are set by WorkProof when the file arrives. What the phone reports (when a photo was taken, camera or gallery) is shown separately and is not proof.",
@@ -1797,7 +1822,32 @@
     "outstanding": "Unpaid invoices",
     "overdueMoney": "Overdue invoices",
     "pipeline": "Jobs by stage",
-    "meta": "Times in {timeZone} · amounts in {currency} · worked out {when}"
+    "meta": "Times in {timeZone} · amounts in {currency} · worked out {when}",
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "attention": "Needs attention",
+    "pipelineHint": "Every job moves from plan to proof. Open a stage to see its jobs.",
+    "allJobs": "All jobs ({count})",
+    "phase": {
+      "plan": "Plan",
+      "planHint": "Drafted, scheduled, assigned",
+      "do": "Do",
+      "doHint": "Accepted, working, paused",
+      "check": "Check",
+      "checkHint": "Submitted, approval, rework",
+      "done": "Done",
+      "doneHint": "Completed with proof"
+    },
+    "quick": {
+      "title": "Quick actions",
+      "customer": "Add a customer",
+      "quote": "Create a quote",
+      "invoice": "Create an invoice",
+      "project": "Start a project"
+    }
   },
   "reports": {
     "title": "Reports",

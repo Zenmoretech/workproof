@@ -26,7 +26,10 @@ export function AiSummary({ from, to }: { from: string; to: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   return (
-    <section className="space-y-3 rounded-lg border p-4" aria-labelledby="ai-heading">
+    <section
+      className="space-y-3 rounded-xl border bg-card shadow-card p-4"
+      aria-labelledby="ai-heading"
+    >
       <h2 id="ai-heading" className="flex items-center gap-2 text-base font-semibold">
         <Sparkles aria-hidden className="size-4" />
         {t('title')}

@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'Reports' };
 type Name = 'operations' | 'quality' | 'financial' | 'receivables';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
-const control = 'h-touch rounded-md border bg-background px-3 text-base';
+const control = 'h-touch rounded-xl border border-input bg-card px-3 text-base';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- report shapes vary by report */
 type Report = {
@@ -35,7 +35,7 @@ function Table({
   return (
     // Focusable so keyboard users can scroll a wide table on a phone.
     <div
-      className="overflow-x-auto rounded-lg border"
+      className="overflow-x-auto rounded-xl border bg-card shadow-card"
       role="region"
       aria-label={caption}
       tabIndex={0}
@@ -148,7 +148,7 @@ export default async function ReportsPage({
     return (
       <div className="max-w-3xl space-y-4">
         <PageHeader title={t('title')} description={t('description')} />
-        <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-sm text-muted-foreground">
           {t('notAllowed')}
         </p>
       </div>
@@ -176,7 +176,7 @@ export default async function ReportsPage({
       </nav>
       <form
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border p-4 print:hidden"
+        className="flex flex-wrap items-end gap-3 rounded-xl border bg-card shadow-card p-4 print:hidden"
         aria-label={t('filters')}
       >
         <input type="hidden" name="report" value={name} />
@@ -187,7 +187,7 @@ export default async function ReportsPage({
             type="date"
             name="from"
             defaultValue={from}
-            className="h-touch rounded-md border bg-background px-3 text-base"
+            className="h-touch rounded-xl border border-input bg-card px-3 text-base"
           />
         </label>
         <label className="space-y-1 text-sm font-medium">
@@ -196,7 +196,7 @@ export default async function ReportsPage({
             type="date"
             name="to"
             defaultValue={to}
-            className="h-touch rounded-md border bg-background px-3 text-base"
+            className="h-touch rounded-xl border border-input bg-card px-3 text-base"
           />
         </label>
         {choose(
@@ -259,15 +259,15 @@ export default async function ReportsPage({
       {name === 'operations' && (
         <>
           <ul className="grid gap-3 sm:grid-cols-3">
-            <li className="rounded-lg border p-4">
+            <li className="rounded-xl border bg-card shadow-card p-4">
               <p className="text-xs text-muted-foreground">{t('ops.completed')}</p>
               <p className="text-2xl font-semibold">{report.completed}</p>
             </li>
-            <li className="rounded-lg border p-4">
+            <li className="rounded-xl border bg-card shadow-card p-4">
               <p className="text-xs text-muted-foreground">{t('ops.avgHours')}</p>
               <p className="text-2xl font-semibold">{report.averageCompletionHours ?? '—'}</p>
             </li>
-            <li className="rounded-lg border p-4">
+            <li className="rounded-xl border bg-card shadow-card p-4">
               <p className="text-xs text-muted-foreground">{t('ops.rework')}</p>
               <p className="text-2xl font-semibold">{report.rework.now}</p>
             </li>

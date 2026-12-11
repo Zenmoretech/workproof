@@ -152,7 +152,7 @@ export function EvidenceCapture({
       </div>
 
       {file && (
-        <div className="space-y-3 rounded-lg border p-3">
+        <div className="space-y-3 rounded-xl border bg-card shadow-card p-3">
           {preview ? (
             <img
               src={preview}
@@ -173,7 +173,7 @@ export function EvidenceCapture({
               id={`${id}-type`}
               name="evidenceType"
               defaultValue="AFTER"
-              className="h-touch w-full rounded-md border bg-background px-3 text-base"
+              className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
             >
               {EVIDENCE_TYPES.map((x) => (
                 <option key={x} value={x}>
@@ -190,7 +190,7 @@ export function EvidenceCapture({
               id={`${id}-caption`}
               name="caption"
               maxLength={500}
-              className="h-touch w-full rounded-md border bg-background px-3 text-base"
+              className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
             />
           </div>
           {canChooseVisibility && (

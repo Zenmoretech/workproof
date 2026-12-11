@@ -67,7 +67,7 @@ export function AccountMenu({
       {open && (
         <div
           id={menuId}
-          className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border bg-background p-2 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 w-64 rounded-xl border bg-background p-2 shadow-lg"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-medium">{name}</p>

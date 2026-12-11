@@ -3,21 +3,16 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BUSINESS_CATEGORIES } from '@workproof/shared';
 import { Alert } from '@/components/shared/Alert';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Field, Input, Select } from '@/components/ui/field';
 import { api } from '@/lib/api-client';
-import {
-  browserDefaults,
-  countryOptions,
-  currencyOptions,
-  suggestedCurrency,
-  timeZoneOptions,
-} from '../locale-options';
+import { browserDefaults, suggestedCurrency } from '../locale-options';
 import { useApiForm } from '../use-api-form';
+import { useLocaleLists } from '../use-locale-lists';
 
 /** Company sign-up (spec §6.1): company details, owner account, Terms acceptance. */
 export function RegisterForm() {
@@ -27,13 +22,10 @@ export function RegisterForm() {
   const router = useRouter();
   const { busy, formError, fieldErrors, run } = useApiForm();
 
-  const countries = useMemo(() => countryOptions(locale), [locale]);
-  const zones = useMemo(() => timeZoneOptions(), []);
-  const currencies = useMemo(() => currencyOptions(locale), [locale]);
-
   const [country, setCountry] = useState('');
   const [timeZone, setTimeZone] = useState('');
   const [currency, setCurrency] = useState('');
+  const { countries, zones, currencies } = useLocaleLists(locale, { country, timeZone, currency });
 
   // Suggest from the visitor's browser once it is available (client only).
   useEffect(() => {

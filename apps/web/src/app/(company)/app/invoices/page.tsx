@@ -74,7 +74,10 @@ export default async function InvoicesPage({
       </nav>
       <DocumentList docs={invoices} base="/app/invoices" />
       {canIssue && (
-        <section className="space-y-3 rounded-lg border p-4" aria-labelledby="tax-heading">
+        <section
+          className="space-y-3 rounded-xl border bg-card shadow-card p-4"
+          aria-labelledby="tax-heading"
+        >
           <h2 id="tax-heading" className="text-base font-semibold">
             {t('tax.title')}
           </h2>

@@ -124,7 +124,7 @@ export function CustomerList({
       {customers.length === 0 ? (
         <EmptyState icon={Building2} title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {customers.map((c) => (
             <li key={c.id}>
               <Link
@@ -170,7 +170,7 @@ function AddCustomerForm({ onCancel }: { onCancel: () => void }) {
   }
 
   return (
-    <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-5">
+    <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-5">
       <h2 className="text-base font-semibold">{t('addTitle')}</h2>
       {formError && <Alert tone="error" title={formError} />}
       <CustomerFields errors={fieldErrors} />

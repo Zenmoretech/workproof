@@ -53,7 +53,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ use
       }
     >
       <div className="space-y-4">
-        <dl className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-xl border bg-card shadow-card p-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">{t('email')}</dt>
             <dd>{member.email}</dd>

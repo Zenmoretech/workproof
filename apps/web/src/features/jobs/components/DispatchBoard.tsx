@@ -254,13 +254,13 @@ function MoveDialog({
     }
   }
 
-  const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+  const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
   return (
     <dialog
       ref={ref}
       aria-labelledby={`${id}-title`}
       onClose={onClose}
-      className="w-[min(32rem,calc(100vw-2rem))] rounded-lg border p-0 backdrop:bg-black/40"
+      className="w-[min(32rem,calc(100vw-2rem))] rounded-xl border bg-card shadow-card p-0 backdrop:bg-black/40"
     >
       <form
         method="dialog"
@@ -346,7 +346,7 @@ function MoveDialog({
               required
               minLength={3}
               rows={2}
-              className="w-full rounded-md border bg-background px-3 py-2 text-base"
+              className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
             />
           </div>
         )}

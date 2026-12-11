@@ -1,4 +1,5 @@
 import { Camera, ListChecks } from 'lucide-react';
+import { JobProgress } from '@/features/jobs/components/JobProgress';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -44,8 +45,10 @@ export default async function StaffJobPage({ params }: { params: Promise<{ jobId
       owner={<LiveJobPeople job={job} />}
       nextAction={<LiveNextAction job={job} />}
       events={events}
+      stacked
     >
       <div className="space-y-4">
+        <JobProgress job={job} />
         <Panel title={t('actions')}>
           <JobActions
             job={job}
@@ -59,7 +62,7 @@ export default async function StaffJobPage({ params }: { params: Promise<{ jobId
             {checklist.template && (
               <Link
                 href={`/staff/jobs/${job.id}/checklist`}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border p-3 text-sm font-medium hover:bg-muted"
+                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border bg-card shadow-card p-3 text-sm font-medium hover:bg-muted"
               >
                 <ListChecks aria-hidden className="size-5 text-primary" />
                 {t('checklistProgress', {
@@ -71,7 +74,7 @@ export default async function StaffJobPage({ params }: { params: Promise<{ jobId
             {perms.includes('evidence.upload') && (
               <Link
                 href={`/staff/jobs/${job.id}/capture`}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border p-3 text-sm font-medium hover:bg-muted"
+                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border bg-card shadow-card p-3 text-sm font-medium hover:bg-muted"
               >
                 <Camera aria-hidden className="size-5 text-primary" />
                 {t('addEvidence', { count: job.evidenceCount })}

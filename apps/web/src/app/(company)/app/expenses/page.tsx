@@ -31,11 +31,11 @@ export default async function ExpensesPage() {
         <ExpenseForm jobs={jobs} currency={me.activeTenant.baseCurrency} />
       )}
       {expenses.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('empty')}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {expenses.map((e) => (
             <li key={e.id} className="space-y-2 p-4 text-sm" data-testid="expense">
               <div className="flex flex-wrap items-center gap-3">

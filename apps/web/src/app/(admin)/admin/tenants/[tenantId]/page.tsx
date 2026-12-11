@@ -35,7 +35,7 @@ export default async function SupportViewPage({
     return (
       <div className="max-w-2xl space-y-4">
         <PageHeader title={t('viewTitle')} />
-        <p className="rounded-lg border p-4 text-sm">{t('noGrant')}</p>
+        <p className="rounded-xl border bg-card shadow-card p-4 text-sm">{t('noGrant')}</p>
         <Link href="/admin/support" className="text-sm font-medium text-primary underline">
           {t('goRequest')}
         </Link>
@@ -52,7 +52,7 @@ export default async function SupportViewPage({
         })}
       />
       <p className="rounded-md bg-warning/15 p-3 text-sm">{t('logged')}</p>
-      <dl className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2">
+      <dl className="grid gap-3 rounded-xl border bg-card shadow-card p-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground">{t('status')}</dt>
           <dd>{view.company.status}</dd>

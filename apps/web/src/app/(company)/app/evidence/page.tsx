@@ -19,7 +19,7 @@ type LibraryItem = Evidence & {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const control = 'h-touch rounded-md border bg-background px-3 text-base';
+const control = 'h-touch rounded-xl border border-input bg-card px-3 text-base';
 
 /**
  * The evidence library (spec §5 /app/evidence): photos and files from every job
@@ -66,7 +66,7 @@ export default async function EvidenceLibraryPage({
       <form
         method="get"
         aria-label={t('filters')}
-        className="flex flex-wrap items-end gap-3 rounded-lg border p-4"
+        className="flex flex-wrap items-end gap-3 rounded-xl border bg-card shadow-card p-4"
       >
         <label className="space-y-1 text-sm font-medium">
           <span className="block">{t('customer')}</span>
@@ -114,7 +114,11 @@ export default async function EvidenceLibraryPage({
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('title')}>
           {items.map((e) => (
-            <li key={e.id} className="overflow-hidden rounded-lg border" data-testid="library-item">
+            <li
+              key={e.id}
+              className="overflow-hidden rounded-xl border bg-card shadow-card"
+              data-testid="library-item"
+            >
               {e.url && e.mediaType.startsWith('image/') ? (
                 <a href={e.url} target="_blank" rel="noopener noreferrer" className="block">
                   <img

@@ -20,7 +20,7 @@ export default async function CapturePickJobPage() {
       <h1 className="text-2xl font-semibold tracking-tight">{t('captureEvidence')}</h1>
       <p className="text-sm text-muted-foreground">{t('pickJob')}</p>
       {jobs.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('noWorkingJobs')}
         </p>
       ) : (
@@ -29,7 +29,7 @@ export default async function CapturePickJobPage() {
             <li key={j.id}>
               <Link
                 href={`/staff/jobs/${j.id}/capture`}
-                className="block rounded-lg border p-4 hover:bg-muted/50"
+                className="block rounded-xl border bg-card shadow-card p-4 hover:bg-muted/50"
               >
                 <p className="font-medium">
                   <span className="text-muted-foreground">{j.number}</span> {j.title}
