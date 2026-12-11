@@ -184,7 +184,7 @@ export function ProjectForm({
           />
         </label>
         <label className="space-y-1 text-sm font-medium sm:col-span-2">
-          <span className="block">{t('description')}</span>
+          <span className="block">{t('details')}</span>
           <textarea
             name="description"
             rows={3}

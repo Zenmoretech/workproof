@@ -182,7 +182,7 @@ export default async function ReportsPage({
         <input type="hidden" name="report" value={name} />
         {showMore && <input type="hidden" name="more" value="1" />}
         <label className="space-y-1 text-sm font-medium">
-          <span>{t('from')}</span>
+          <span className="block">{t('from')}</span>
           <input
             type="date"
             name="from"
@@ -191,7 +191,7 @@ export default async function ReportsPage({
           />
         </label>
         <label className="space-y-1 text-sm font-medium">
-          <span>{t('to')}</span>
+          <span className="block">{t('to')}</span>
           <input
             type="date"
             name="to"

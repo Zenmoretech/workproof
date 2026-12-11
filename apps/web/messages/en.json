@@ -1927,7 +1927,7 @@
   },
   "projects": {
     "title": "Projects",
-    "description": "Description",
+    "description": "Larger pieces of work for a customer, grouping their jobs, with dates and a budget.",
     "new": "New project",
     "edit": "Change project",
     "create": "Create project",
@@ -1966,7 +1966,8 @@
       "ON_HOLD": "On hold",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "details": "Description"
   },
   "time": {
     "title": "My time",
