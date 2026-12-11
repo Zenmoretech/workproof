@@ -1,17 +1,6 @@
 'use client';
 
-import {
-  Briefcase,
-  CreditCard,
-  Download,
-  FileText,
-  MapPin,
-  MessageSquareWarning,
-  Pencil,
-  Plus,
-  Receipt,
-  Star,
-} from 'lucide-react';
+import { Download, MapPin, Pencil, Plus, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -19,7 +8,7 @@ import { Alert } from '@/components/shared/Alert';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { Form } from '@/components/ui/form';
+import { Form, useHydrated } from '@/components/ui/form';
 import { api } from '@/lib/api-client';
 import { useConfirmedList } from '@/lib/use-confirmed-list';
 import { useApiForm } from '@/features/auth/use-api-form';
@@ -123,6 +112,7 @@ export function ProfilePanel({ customer, canEdit }: { customer: Customer; canEdi
 // ---------------------------------------------------------------------------
 
 export function ContactsPanel({ customer, canEdit }: { customer: Customer; canEdit: boolean }) {
+  const hydrated = useHydrated();
   const t = useTranslations('customers.contacts');
   const list = useConfirmedList(customer.contacts);
   const [editing, setEditing] = useState<string | 'new' | null>(null);
@@ -146,7 +136,13 @@ export function ContactsPanel({ customer, canEdit }: { customer: Customer; canEd
       title={t('title')}
       action={
         editable && editing === null ? (
-          <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
+          <Button
+            size="sm"
+            variant="outline"
+            // Disabled until the page is ready, so an early tap is never lost.
+            disabled={!hydrated}
+            onClick={() => setEditing('new')}
+          >
             <Plus aria-hidden className="size-4" />
             {t('add')}
           </Button>
@@ -307,6 +303,7 @@ function ContactForm({
 // ---------------------------------------------------------------------------
 
 export function SitesPanel({ customer, canEdit }: { customer: Customer; canEdit: boolean }) {
+  const hydrated = useHydrated();
   const t = useTranslations('customers.sites');
   const list = useConfirmedList(customer.sites);
   const [editing, setEditing] = useState<string | 'new' | null>(null);
@@ -322,7 +319,13 @@ export function SitesPanel({ customer, canEdit }: { customer: Customer; canEdit:
       title={t('title')}
       action={
         editable && editing === null ? (
-          <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
+          <Button
+            size="sm"
+            variant="outline"
+            // Disabled until the page is ready, so an early tap is never lost.
+            disabled={!hydrated}
+            onClick={() => setEditing('new')}
+          >
             <Plus aria-hidden className="size-4" />
             {t('add')}
           </Button>
@@ -585,34 +588,6 @@ export function NotesPanel({
           ))}
         </ol>
       )}
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// History (filled by later features)
-// ---------------------------------------------------------------------------
-
-export function HistoryPanel() {
-  const t = useTranslations('customers.history');
-  const rows = [
-    { key: 'jobs', icon: Briefcase, feature: 'F5' },
-    { key: 'quotes', icon: FileText, feature: 'F12' },
-    { key: 'invoices', icon: Receipt, feature: 'F12' },
-    { key: 'payments', icon: CreditCard, feature: 'F12' },
-    { key: 'complaints', icon: MessageSquareWarning, feature: 'F11' },
-  ] as const;
-  return (
-    <Panel title={t('title')}>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {rows.map(({ key, icon: Icon }) => (
-          <li key={key} className="flex items-center gap-3 rounded-md border p-3 text-sm">
-            <Icon aria-hidden className="size-4 text-muted-foreground" />
-            <span className="font-medium">{t(key)}</span>
-            <span className="ml-auto text-muted-foreground">{t('none')}</span>
-          </li>
-        ))}
-      </ul>
     </Panel>
   );
 }

@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { RecordDetail } from '@/components/shared/RecordDetail';
 import {
   ContactsPanel,
   DataPanel,
-  HistoryPanel,
   NotesPanel,
   ProfilePanel,
   SitesPanel,
 } from '@/features/customers/components/CustomerPanels';
+import {
+  CustomerHistory,
+  type CustomerHistoryData,
+} from '@/features/customers/components/CustomerHistory';
 import { CustomerStatusBadge } from '@/features/customers/components/CustomerStatusBadge';
 import type { ActivityEvent } from '@/features/activity/types';
 import type { Customer, Note } from '@/features/customers/types';
@@ -30,10 +33,12 @@ export default async function CustomerPage({
   const { customerId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) notFound();
 
-  const [customer, notes, events] = await Promise.all([
+  const [customer, notes, events, history, locale] = await Promise.all([
     serverGet<Customer>(`/customers/${customerId}`),
     serverGet<Note[]>(`/customers/${customerId}/notes`),
     serverGet<ActivityEvent[]>(`/customers/${customerId}/activity?limit=15`),
+    serverGet<CustomerHistoryData>(`/customers/${customerId}/history`),
+    getLocale(),
   ]);
   if (!customer) notFound();
 
@@ -64,7 +69,14 @@ export default async function CustomerPage({
           notes={notes ?? []}
           canAdd={canEdit && !customer.anonymized}
         />
-        <HistoryPanel />
+        {history && (
+          <CustomerHistory
+            customerId={customer.id}
+            history={history}
+            locale={locale}
+            timeZone={me.activeTenant.timezone}
+          />
+        )}
         <DataPanel
           customer={customer}
           canExport={perms.includes('customer.export')}

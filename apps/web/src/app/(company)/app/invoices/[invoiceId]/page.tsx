@@ -46,12 +46,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
       <div className="space-y-4">
         <div className="flex flex-wrap gap-3 text-sm">
           {invoice.status !== 'DRAFT' && (
-            <Link
+            <a
               href={`/app/invoices/${invoice.id}/print`}
               className="inline-flex h-touch items-center rounded-md border px-4 font-medium hover:bg-muted"
             >
               {t('invoice.document')}
-            </Link>
+            </a>
           )}
           {invoice.job && (
             <Link

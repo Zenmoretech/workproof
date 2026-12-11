@@ -31,18 +31,23 @@ export function NewJobForm({
   jobTypes,
   checklists,
   staff,
+  projects = [],
   timeZone,
   canAssign,
   defaultCustomerId,
+  defaultProjectId,
   doneBase,
 }: {
   customers: { id: string; name: string }[];
   jobTypes: JobType[];
   checklists: ChecklistTemplate[];
   staff: StaffLane[];
+  /** Open projects; the ones of the chosen customer are offered. */
+  projects?: { id: string; number: string; name: string; customer: { id: string } }[];
   timeZone: string;
   canAssign: boolean;
   defaultCustomerId?: string;
+  defaultProjectId?: string;
   /** Where the new job opens: "/app/jobs" or "/staff/jobs". */
   doneBase: string;
 }) {
@@ -55,6 +60,7 @@ export function NewJobForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const type = jobTypes.find((x) => x.id === typeId);
+  const customerProjects = projects.filter((p) => p.customer.id === customerId);
 
   useEffect(() => {
     setSites([]);
@@ -86,6 +92,7 @@ export function NewJobForm({
     const body: Record<string, unknown> = {
       customerId,
       siteId: text('siteId'),
+      projectId: text('projectId'),
       jobTypeId: typeId || null,
       title: text('title') ?? '',
       description: text('description'),
@@ -184,6 +191,28 @@ export function NewJobForm({
             ))}
           </select>
         </div>
+        {customerProjects.length > 0 && (
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor={`${id}-project`} className="text-sm font-medium">
+              {t('project')}
+            </label>
+            <select
+              id={`${id}-project`}
+              name="projectId"
+              defaultValue={
+                customerProjects.some((p) => p.id === defaultProjectId) ? defaultProjectId : ''
+              }
+              className={control}
+            >
+              <option value="">{t('noProject')}</option>
+              {customerProjects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.number} {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="space-y-1 sm:col-span-2">
           <label htmlFor={`${id}-title`} className="text-sm font-medium">
             {t('title')}

@@ -37,6 +37,7 @@ export default async function JobsPage({
         : OPEN;
   if (status) qs.set('status', status);
   if (sp.assigneeId && /^[0-9a-f-]{36}$/i.test(sp.assigneeId)) qs.set('assigneeId', sp.assigneeId);
+  if (sp.customerId && /^[0-9a-f-]{36}$/i.test(sp.customerId)) qs.set('customerId', sp.customerId);
   if (sp.cursor && /^[A-Za-z0-9_-]{1,200}$/.test(sp.cursor)) qs.set('cursor', sp.cursor);
 
   const [page, staff] = await Promise.all([

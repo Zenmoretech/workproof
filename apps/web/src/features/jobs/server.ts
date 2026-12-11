@@ -12,14 +12,28 @@ export function staffForDay(day: string, timeZone: string) {
 }
 
 /** Everything the create-job form needs. */
+export interface FormProject {
+  id: string;
+  number: string;
+  name: string;
+  status: string;
+  customer: { id: string };
+}
+
 export async function jobFormData(perms: string[], timeZone: string) {
-  const [customers, jobTypes, checklists, staff] = await Promise.all([
+  const [customers, jobTypes, checklists, staff, projects] = await Promise.all([
     serverGet<{ id: string; name: string }[]>('/customers?limit=100').then((c) => c ?? []),
     serverGet<JobType[]>('/job-types').then((x) => x ?? []),
     serverGet<ChecklistTemplate[]>('/checklists').then((x) => x ?? []),
     perms.includes('job.assign') ? staffForDay(todayIn(timeZone), timeZone) : Promise.resolve([]),
+    // Open projects a new job can join (none when the plan has no projects module).
+    perms.includes('job.read')
+      ? serverGet<FormProject[]>('/projects?limit=100').then((x) =>
+          (x ?? []).filter((p) => p.status !== 'COMPLETED' && p.status !== 'CANCELLED'),
+        )
+      : Promise.resolve([] as FormProject[]),
   ]);
-  return { customers, jobTypes, checklists, staff };
+  return { customers, jobTypes, checklists, staff, projects };
 }
 
 /** One job and what its page shows; null when the person may not see it. */

@@ -12,13 +12,13 @@ export const metadata: Metadata = { title: 'New job' };
 export default async function NewJobPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customerId?: string }>;
+  searchParams: Promise<{ customerId?: string; projectId?: string }>;
 }) {
   const me = await requireSession();
   const perms = me.membership?.permissions ?? [];
   if (!perms.includes('job.create')) redirect('/app/jobs');
   const t = await getTranslations('jobs.form');
-  const { customerId } = await searchParams;
+  const { customerId, projectId } = await searchParams;
   const data = await jobFormData(perms, me.activeTenant.timezone);
 
   return (
@@ -31,6 +31,7 @@ export default async function NewJobPage({
         defaultCustomerId={
           customerId && /^[0-9a-f-]{36}$/i.test(customerId) ? customerId : undefined
         }
+        defaultProjectId={projectId && /^[0-9a-f-]{36}$/i.test(projectId) ? projectId : undefined}
         doneBase="/app/jobs"
       />
     </div>

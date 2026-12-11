@@ -63,11 +63,15 @@ export function EvidenceGallery({
         {items.map((e) => (
           <li key={e.id} className="overflow-hidden rounded-lg border" data-testid="evidence-item">
             {e.url && e.mediaType.startsWith('image/') && (
-              <img
-                src={e.url}
-                alt={e.caption ?? t('photoAlt', { type: tType(e.evidenceType) })}
-                className="aspect-video w-full bg-muted object-cover"
-              />
+              // The small preview loads fast on a phone; the original opens on tap.
+              <a href={e.url} target="_blank" rel="noopener noreferrer" className="block">
+                <img
+                  src={e.thumbnailUrl ?? e.url}
+                  alt={e.caption ?? t('photoAlt', { type: tType(e.evidenceType) })}
+                  loading="lazy"
+                  className="aspect-video w-full bg-muted object-cover"
+                />
+              </a>
             )}
             {e.url && e.mediaType.startsWith('video/') && (
               <video
@@ -112,6 +116,7 @@ export function EvidenceGallery({
                 <p className="break-all" title={e.sha256Hash ?? ''}>
                   {t('fingerprint', { hash: e.sha256Hash?.slice(0, 16) ?? '' })}
                 </p>
+                <p data-testid="scan-status">{t(`scan.${e.scanStatus}`)}</p>
               </div>
               <p className="text-xs text-muted-foreground">
                 {t('deviceSaid', {
