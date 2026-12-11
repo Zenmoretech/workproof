@@ -122,7 +122,7 @@ export function ChecklistForm({
                   {item.responseType === 'SELECT' && (
                     <select
                       id={id}
-                      className="h-touch w-full rounded-md border bg-background px-3 text-base"
+                      className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
                       value={typeof value === 'string' ? value : ''}
                       disabled={disabled}
                       onChange={(e) => void save(item, e.target.value || null)}
@@ -157,7 +157,7 @@ export function ChecklistForm({
                           raw === '' ? null : item.responseType === 'NUMBER' ? Number(raw) : raw;
                         if (next !== value) void save(item, next);
                       }}
-                      className="h-touch w-full rounded-md border bg-background px-3 text-base"
+                      className="h-touch w-full rounded-xl border border-input bg-card px-3 text-base"
                     />
                   )}
                 </div>

@@ -23,7 +23,7 @@ export interface Project {
   version: number;
 }
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 /**
  * Create a project, or change one. Edits carry the version the page loaded, so a
@@ -94,7 +94,7 @@ export function ProjectForm({
   }
 
   return (
-    <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
+    <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-4">
       <h2 className="text-base font-semibold">{project ? t('edit') : t('new')}</h2>
       {error && <Alert tone="error" title={error.message} />}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -190,7 +190,7 @@ export function ProjectForm({
             rows={3}
             maxLength={4000}
             defaultValue={project?.description ?? ''}
-            className="w-full rounded-md border bg-background px-3 py-2 text-base"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
           />
         </label>
       </div>

@@ -11,9 +11,11 @@ export default async function CompanySettingsPage() {
   const company = await serverGet<Company>('/company');
   if (!company) return null;
   return (
-    <CompanyForm
-      company={company}
-      canEdit={me.membership?.permissions.includes('company.update') ?? false}
-    />
+    <section className="max-w-3xl rounded-2xl border bg-card p-5 shadow-card sm:p-6">
+      <CompanyForm
+        company={company}
+        canEdit={me.membership?.permissions.includes('company.update') ?? false}
+      />
+    </section>
   );
 }

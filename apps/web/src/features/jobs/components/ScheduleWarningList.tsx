@@ -33,7 +33,7 @@ export function ScheduleWarningList({
   const w = warnings ?? warningsFromDetails(details ?? []);
   if (w.overlaps.length === 0 && !w.outsideHours) return null;
   return (
-    <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
+    <div role="alert" className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
       <p className="flex items-center gap-2 font-medium">
         <TriangleAlert aria-hidden className="size-4" />
         {t('title')}

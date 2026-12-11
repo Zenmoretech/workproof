@@ -50,7 +50,7 @@ export function NotificationList({
           {t('readAll')}
         </Button>
       )}
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-xl border bg-card shadow-card">
         {items.map((n) => {
           const p = n.payload;
           const job = p.jobNumber ? `J-${p.jobNumber} ${p.title ?? ''}`.trim() : '';

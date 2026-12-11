@@ -59,7 +59,10 @@ export function MfaSettings({
   );
 
   return (
-    <section aria-labelledby="mfa-heading" className="max-w-xl space-y-4 rounded-lg border p-5">
+    <section
+      aria-labelledby="mfa-heading"
+      className="max-w-xl space-y-4 rounded-xl border bg-card shadow-card p-5"
+    >
       <div className="flex items-center gap-2">
         {enabled ? (
           <ShieldCheck aria-hidden className="size-5 text-success" />

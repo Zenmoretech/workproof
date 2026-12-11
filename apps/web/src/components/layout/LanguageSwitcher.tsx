@@ -30,7 +30,7 @@ export function LanguageSwitcher() {
           setSwitching(true);
           window.location.reload();
         }}
-        className="h-9 rounded-md border bg-background px-2 text-sm"
+        className="h-9 rounded-xl border border-input bg-card px-2 text-sm"
       >
         {OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>

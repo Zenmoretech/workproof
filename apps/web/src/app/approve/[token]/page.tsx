@@ -65,7 +65,10 @@ export default async function ApprovePage({ params }: { params: Promise<{ token:
         </p>
       </header>
 
-      <section aria-labelledby="summary-heading" className="space-y-2 rounded-lg border p-4">
+      <section
+        aria-labelledby="summary-heading"
+        className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+      >
         <h2 id="summary-heading" className="text-base font-semibold">
           {t('summary')}
         </h2>
@@ -96,7 +99,7 @@ export default async function ApprovePage({ params }: { params: Promise<{ token:
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {view.evidence.map((e) => (
-              <li key={e.id} className="overflow-hidden rounded-lg border">
+              <li key={e.id} className="overflow-hidden rounded-xl border bg-card shadow-card">
                 {e.mediaType.startsWith('image/') ? (
                   <img
                     src={e.url}
@@ -130,7 +133,7 @@ export default async function ApprovePage({ params }: { params: Promise<{ token:
       {view.status === 'PENDING' || view.status === 'CLARIFICATION_REQUESTED' ? (
         <CustomerApproval token={token} requestVersion={view.requestVersion} />
       ) : (
-        <p className="rounded-lg border p-4 text-sm">{t('alreadyDecided')}</p>
+        <p className="rounded-xl border bg-card shadow-card p-4 text-sm">{t('alreadyDecided')}</p>
       )}
     </main>
   );

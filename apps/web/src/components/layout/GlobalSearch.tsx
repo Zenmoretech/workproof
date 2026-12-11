@@ -19,7 +19,7 @@ export async function GlobalSearch({ action }: { action: string }) {
         <div className="relative">
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <input
             id="global-search"
@@ -27,7 +27,7 @@ export async function GlobalSearch({ action }: { action: string }) {
             type="search"
             autoComplete="off"
             placeholder={t('placeholder')}
-            className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-full border border-transparent bg-muted pl-10 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-border focus-visible:border-primary/40 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/40"
           />
         </div>
       </form>

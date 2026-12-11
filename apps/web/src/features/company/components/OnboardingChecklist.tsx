@@ -15,7 +15,10 @@ export async function OnboardingChecklist({
   const pct = Math.round((data.completed / data.total) * 100);
 
   return (
-    <section aria-labelledby="onboarding-heading" className="rounded-lg border p-5">
+    <section
+      aria-labelledby="onboarding-heading"
+      className="rounded-xl border bg-card shadow-card p-5"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="onboarding-heading" className="text-base font-semibold">
           {t('title')}

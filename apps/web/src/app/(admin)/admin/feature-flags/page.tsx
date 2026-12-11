@@ -18,7 +18,7 @@ export default async function AdminFlagsPage() {
       <PageHeader title={t('title')} description={t('description')} />
       <ul className="space-y-3">
         {flags.map((f) => (
-          <li key={f.key} className="rounded-lg border p-3">
+          <li key={f.key} className="rounded-xl border bg-card shadow-card p-3">
             <FlagForm
               flagKey={f.key}
               description={f.description}
@@ -28,7 +28,7 @@ export default async function AdminFlagsPage() {
           </li>
         ))}
       </ul>
-      <section className="space-y-2 rounded-lg border p-3">
+      <section className="space-y-2 rounded-xl border bg-card shadow-card p-3">
         <h2 className="text-base font-semibold">{t('new')}</h2>
         <FlagForm />
       </section>

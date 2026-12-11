@@ -74,7 +74,7 @@ export function LineEditor({
   );
   const set = (key: string, patch: Partial<EditableLine>) =>
     onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  const control = 'h-touch w-full rounded-md border bg-background px-2 text-base';
+  const control = 'h-touch w-full rounded-xl border border-input bg-card px-2 text-base';
   const current = taxRates.filter((r) => r.current);
 
   return (

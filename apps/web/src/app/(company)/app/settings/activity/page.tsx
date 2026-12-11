@@ -23,7 +23,7 @@ import { ScrollText } from 'lucide-react';
 export const metadata: Metadata = { title: 'Activity log' };
 
 const control =
-  'h-touch w-full rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'h-touch w-full rounded-xl border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
  * Settings → Activity log (spec F4, AC-11): every critical change in the company,
@@ -71,7 +71,7 @@ export default async function ActivityLogPage({
         method="get"
         role="search"
         aria-label={t('filters')}
-        className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-3 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {filters.entityId && (
           <>
@@ -161,7 +161,7 @@ export default async function ActivityLogPage({
           body={t('emptyBody')}
         />
       ) : (
-        <ol className="divide-y rounded-lg border" aria-label={t('title')}>
+        <ol className="divide-y rounded-xl border bg-card shadow-card" aria-label={t('title')}>
           {views.map((v) => (
             <ActivityEntry key={v.id} view={v} className="p-4">
               <p className="mt-1 text-xs">

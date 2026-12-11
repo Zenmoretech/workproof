@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { VerifyEmailBanner } from '@/features/auth/components/VerifyEmailBanner';
 import { getMe } from '@/lib/session';
@@ -14,6 +15,15 @@ import { Topbar } from './Topbar';
  * Surfaces without a sidebar (staff PWA) use bottom tabs on every screen size.
  * Navigation shows only what the viewer's plan and permissions allow.
  */
+/** Up to two letters from a company name, for its badge. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+
 export async function AppShell({ surface, children }: { surface: Surface; children: ReactNode }) {
   const t = await getTranslations('common');
   const { side, home } = SURFACES[surface];
@@ -30,19 +40,40 @@ export async function AppShell({ surface, children }: { surface: Surface; childr
       </a>
 
       {side && (
-        <aside className="sticky top-0 hidden h-dvh print:hidden w-60 shrink-0 flex-col overflow-y-auto border-r bg-muted/30 md:flex">
-          <div className="flex h-14 items-center border-b px-4">
-            <Logo href={home} />
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-ink text-ink-foreground print:hidden md:flex">
+          <div className="flex h-16 items-center px-5">
+            <Logo href={home} onDark />
           </div>
-          <SideNav surface={surface} access={access} />
+          <div className="flex-1">
+            <SideNav surface={surface} access={access} />
+          </div>
+          {me?.activeTenant && (
+            // Which company this is, always in view: people can belong to several.
+            <div className="m-3 flex items-center gap-3 rounded-xl bg-ink-raised p-3">
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-accent/15 text-sm font-bold text-ink-accent"
+              >
+                {initials(me.activeTenant.name)}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{me.activeTenant.name}</span>
+                <span className="block truncate text-xs text-ink-muted">{me.user.name}</span>
+              </span>
+            </div>
+          )}
         </aside>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar surface={surface} access={access} />
         {me && !me.user.emailVerified && <VerifyEmailBanner email={me.user.email} />}
-        <main id="main" className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">
-          {children}
+        {/* Room at the bottom for the tab bar, wherever it shows (always, when there is no sidebar). */}
+        <main
+          id="main"
+          className={cn('flex-1 px-4 py-6 pb-28 md:px-10 md:py-8', side ? 'md:pb-10' : 'md:pb-28')}
+        >
+          <div className="mx-auto w-full max-w-[1400px]">{children}</div>
         </main>
       </div>
 

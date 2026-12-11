@@ -23,11 +23,11 @@ export default async function AdminAuditPage() {
     <div className="max-w-4xl space-y-4">
       <PageHeader title={t('title')} description={t('description')} />
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('empty')}
         </p>
       ) : (
-        <ol className="divide-y rounded-lg border text-sm">
+        <ol className="divide-y rounded-xl border bg-card shadow-card text-sm">
           {rows.map((r) => (
             <li key={r.id} className="p-3">
               <p className="font-medium">{r.action}</p>

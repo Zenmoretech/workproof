@@ -22,7 +22,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3 rounded-lg border p-4" aria-label={title}>
+    <section className="space-y-3 rounded-xl border bg-card shadow-card p-4" aria-label={title}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
         {action}
@@ -127,7 +127,7 @@ export function TasksPanel({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('newTask')}
             maxLength={200}
-            className="h-touch min-w-0 flex-1 rounded-md border bg-background px-3 text-base"
+            className="h-touch min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-base"
           />
           <Button type="submit" variant="outline" disabled={!hydrated || busy}>
             <Plus aria-hidden className="size-4" />
@@ -195,7 +195,7 @@ export function CommentsPanel({
             onChange={(e) => setBody(e.target.value)}
             rows={3}
             maxLength={4000}
-            className="w-full rounded-md border bg-background px-3 py-2 text-base"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
           />
           <div className="flex flex-wrap gap-2">
             <Button

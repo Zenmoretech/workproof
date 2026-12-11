@@ -12,7 +12,7 @@ import { SURFACES, type Surface } from './nav-config';
 
 export async function Topbar({ surface, access }: { surface: Surface; access: AccessContext }) {
   const t = await getTranslations('common');
-  const { home, search } = SURFACES[surface];
+  const { home, search, side } = SURFACES[surface];
   const me = await getMe();
   // Create-job stays one tap away from every company page (spec §5 navigation rules).
   const canCreateJob = surface === 'company' && canAccess({ permission: 'job.create' }, access);
@@ -29,16 +29,17 @@ export async function Topbar({ surface, access }: { surface: Surface; access: Ac
       : 0;
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-      <div className="md:hidden">
-        <Logo href={home} />
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md md:px-8 print:hidden">
+      {/* The sidebar shows the logo on wide screens; without one, the top bar does. */}
+      <div className={side ? 'md:hidden' : undefined}>
+        <Logo href={home} compact />
       </div>
       {search && <GlobalSearch action={search} />}
       <div className="ml-auto flex items-center gap-1">
         {canCreateJob && (
           <Link
             href="/app/jobs/new"
-            className="inline-flex h-touch items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="inline-flex h-touch items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-shadow hover:bg-primary/90 hover:shadow-brand"
           >
             <Plus aria-hidden className="size-4" />
             <span className="hidden sm:inline">{t('newJob')}</span>
@@ -52,7 +53,7 @@ export async function Topbar({ surface, access }: { surface: Surface; access: Ac
             aria-label={
               unread > 0 ? t('notificationsUnread', { count: unread }) : t('notifications')
             }
-            className="relative grid size-touch place-items-center rounded-md text-muted-foreground hover:bg-muted"
+            className="relative grid size-touch place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Bell aria-hidden className="size-5" />
             {unread > 0 && (

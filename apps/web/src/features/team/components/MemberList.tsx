@@ -72,7 +72,7 @@ export function MemberList({ members }: { members: Member[] }) {
       {members.length === 0 ? (
         <EmptyState icon={Users} title={t('emptyTitle')} body={t('emptyBody')} />
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {members.map((m) => (
             <li key={m.id}>
               <Link

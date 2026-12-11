@@ -17,7 +17,7 @@ export default async function AdminOverviewPage() {
     return (
       <div className="max-w-2xl space-y-4">
         <PageHeader title={t('title')} />
-        <p className="rounded-lg border p-4 text-sm">{t('needMfa')}</p>
+        <p className="rounded-xl border bg-card shadow-card p-4 text-sm">{t('needMfa')}</p>
       </div>
     );
   }
@@ -33,7 +33,7 @@ export default async function AdminOverviewPage() {
       <PageHeader title={t('title')} description={t('description')} />
       <ul className="grid gap-3 sm:grid-cols-5">
         {cards.map((c) => (
-          <li key={c.label} className="rounded-lg border p-4">
+          <li key={c.label} className="rounded-xl border bg-card shadow-card p-4">
             <p className="text-xs text-muted-foreground">{c.label}</p>
             <p className="text-2xl font-semibold tabular-nums">{c.value}</p>
           </li>

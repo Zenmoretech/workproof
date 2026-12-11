@@ -68,7 +68,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
           </p>
         )}
         {(perms.includes('invoice.issue') || perms.includes('payment.record')) && (
-          <section className="space-y-3 rounded-lg border p-4" aria-label={t('actions')}>
+          <section
+            className="space-y-3 rounded-xl border bg-card shadow-card p-4"
+            aria-label={t('actions')}
+          >
             <h2 className="text-base font-semibold">{t('actions')}</h2>
             <InvoiceActions
               invoice={invoice}
@@ -77,10 +80,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
             />
           </section>
         )}
-        <section className="rounded-lg border p-4" aria-label={t('lines.title')}>
+        <section
+          className="rounded-xl border bg-card shadow-card p-4"
+          aria-label={t('lines.title')}
+        >
           <DocumentView doc={invoice} />
         </section>
-        <section className="space-y-2 rounded-lg border p-4" aria-labelledby="payments-heading">
+        <section
+          className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+          aria-labelledby="payments-heading"
+        >
           <h2 id="payments-heading" className="text-base font-semibold">
             {t('invoice.payments')}
           </h2>

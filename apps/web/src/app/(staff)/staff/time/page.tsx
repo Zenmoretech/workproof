@@ -71,7 +71,7 @@ export default async function StaffTimePage({
           {t('next')}
         </Link>
       </nav>
-      <section aria-label={t('weekTotal')} className="rounded-lg border p-4">
+      <section aria-label={t('weekTotal')} className="rounded-xl border bg-card shadow-card p-4">
         <p className="text-sm text-muted-foreground">
           {t('range', { from: formatDay(monday, locale), to: formatDay(sunday, locale) })}
         </p>
@@ -84,7 +84,7 @@ export default async function StaffTimePage({
       ) : (
         <ul className="space-y-3">
           {report.days.map((d) => (
-            <li key={d.day} className="rounded-lg border">
+            <li key={d.day} className="rounded-xl border bg-card shadow-card">
               <div className="flex items-center justify-between border-b p-3">
                 <h2 className="text-base font-semibold">{formatDay(d.day, locale)}</h2>
                 <span className="text-sm font-medium tabular-nums">{hours(d.minutes)}</span>

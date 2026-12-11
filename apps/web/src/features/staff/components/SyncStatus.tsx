@@ -53,7 +53,7 @@ export function SyncStatus({ userId }: { userId: string }) {
       {failed.length > 0 && (
         <div
           role="alert"
-          className="mx-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+          className="mx-4 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
         >
           <p className="flex items-center gap-2 font-medium text-destructive">
             <AlertTriangle aria-hidden className="size-4" />

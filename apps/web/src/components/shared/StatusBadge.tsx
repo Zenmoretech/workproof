@@ -20,12 +20,12 @@ import { cn } from '@/lib/utils';
 type Tone = 'neutral' | 'info' | 'progress' | 'attention' | 'success' | 'danger';
 
 const TONE_CLASS: Record<Tone, string> = {
-  neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-accent text-accent-foreground',
-  progress: 'bg-primary/10 text-primary',
-  attention: 'bg-warning/15 text-foreground',
-  success: 'bg-success/15 text-foreground',
-  danger: 'bg-destructive/10 text-destructive',
+  neutral: 'bg-muted text-muted-foreground ring-border',
+  info: 'bg-accent text-accent-foreground ring-primary/15',
+  progress: 'bg-primary/10 text-primary ring-primary/25',
+  attention: 'bg-warning/10 text-[hsl(28_90%_26%)] ring-warning/30',
+  success: 'bg-success/10 text-success ring-success/25',
+  danger: 'bg-destructive/10 text-destructive ring-destructive/25',
 };
 
 /** Every status has its own icon AND its text label: colour is never the only signal. */
@@ -52,7 +52,7 @@ export function JobStatusBadge({ status }: { status: JobStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
         TONE_CLASS[tone],
       )}
     >

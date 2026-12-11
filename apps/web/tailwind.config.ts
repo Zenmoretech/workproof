@@ -39,8 +39,22 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card) / <alpha-value>)',
           foreground: 'hsl(var(--card-foreground) / <alpha-value>)',
         },
+        ink: {
+          DEFAULT: 'hsl(var(--ink) / <alpha-value>)',
+          raised: 'hsl(var(--ink-raised) / <alpha-value>)',
+          foreground: 'hsl(var(--ink-foreground) / <alpha-value>)',
+          muted: 'hsl(var(--ink-muted) / <alpha-value>)',
+          accent: 'hsl(var(--ink-accent) / <alpha-value>)',
+        },
+      },
+      boxShadow: {
+        // Soft, layered shadows: cards sit on the canvas, overlays lift above it.
+        card: '0 1px 2px hsl(213 40% 12% / 0.04), 0 1px 3px hsl(213 40% 12% / 0.05)',
+        lift: '0 4px 12px -2px hsl(213 40% 12% / 0.08), 0 2px 4px -2px hsl(213 40% 12% / 0.06)',
+        brand: '0 8px 24px -8px hsl(197 87% 30% / 0.45)',
       },
       borderRadius: {
+        xl: 'calc(var(--radius) + 4px)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 function useRun() {
   const [busy, setBusy] = useState(false);

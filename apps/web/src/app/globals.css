@@ -5,30 +5,39 @@
 /* Design tokens (HSL triplets, shadcn/ui convention). Contrast targets WCAG 2.2 AA. */
 @layer base {
   :root {
+    /* Plus Jakarta Sans for Latin text, Noto Sans Tamil for Tamil, then the system. */
     --font-sans:
-      ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Tamil',
-      'Latha', sans-serif;
+      var(--font-jakarta), var(--font-tamil), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+      Roboto, 'Noto Sans', 'Latha', sans-serif;
 
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    /* "Proof ledger": a soft canvas, white cards, ink sidebar, WorkProof blue, verified green. */
+    --background: 210 33% 98%;
+    --foreground: 213 40% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 199 89% 32%;
+    --card-foreground: 213 40% 12%;
+    --primary: 197 87% 30%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 19% 35%;
-    --accent: 199 70% 94%;
-    --accent-foreground: 199 89% 22%;
+    --secondary: 210 30% 95%;
+    --secondary-foreground: 213 40% 12%;
+    --muted: 210 30% 95%;
+    --muted-foreground: 215 18% 36%;
+    --accent: 197 70% 94%;
+    --accent-foreground: 197 87% 22%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 72% 29%;
+    --success: 158 70% 27%;
     --warning: 32 95% 40%;
-    --border: 214 32% 88%;
-    --input: 214 32% 80%;
-    --ring: 199 89% 40%;
-    --radius: 0.5rem;
+    --border: 214 28% 89%;
+    --input: 214 24% 76%;
+    --ring: 197 87% 40%;
+    --radius: 0.75rem;
+
+    /* The ink sidebar and brand panels. */
+    --ink: 207 45% 11%;
+    --ink-raised: 207 38% 17%;
+    --ink-foreground: 210 33% 96%;
+    --ink-muted: 210 20% 74%;
+    --ink-accent: 190 80% 62%;
   }
 
   .dark {
@@ -51,6 +60,11 @@
     --border: 217 33% 22%;
     --input: 217 33% 28%;
     --ring: 199 89% 60%;
+    --ink: 207 45% 7%;
+    --ink-raised: 207 38% 13%;
+    --ink-foreground: 210 33% 96%;
+    --ink-muted: 210 20% 74%;
+    --ink-accent: 190 80% 62%;
   }
 
   * {
@@ -60,6 +74,15 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    /* Plus Jakarta Sans sets words close together; a touch more space reads easier. */
+    word-spacing: 0.06em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+    text-wrap: balance;
   }
 
   :focus-visible {

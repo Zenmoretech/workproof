@@ -116,7 +116,7 @@ export default async function CalendarPage({
             <select
               name="userId"
               defaultValue={userId ?? ''}
-              className="h-touch rounded-md border bg-background px-3 text-base"
+              className="h-touch rounded-xl border border-input bg-card px-3 text-base"
             >
               <option value="">{t('everyone')}</option>
               {staff.map((s) => (
@@ -147,7 +147,7 @@ export default async function CalendarPage({
             <li
               key={d}
               className={cn(
-                'min-h-24 rounded-lg border p-2',
+                'min-h-24 rounded-xl border bg-card shadow-card p-2',
                 outside && 'opacity-50',
                 d === todayIn(tz) && 'border-primary',
               )}
@@ -190,7 +190,10 @@ export default async function CalendarPage({
         })}
       </ol>
       {(cal?.unscheduled.length ?? 0) > 0 && (
-        <section className="rounded-lg border p-4" aria-labelledby="unscheduled">
+        <section
+          className="rounded-xl border bg-card shadow-card p-4"
+          aria-labelledby="unscheduled"
+        >
           <h2 id="unscheduled" className="text-sm font-semibold">
             {t('unscheduled')}
           </h2>

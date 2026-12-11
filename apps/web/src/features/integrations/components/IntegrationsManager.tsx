@@ -19,7 +19,7 @@ export interface IntegrationView {
   connectedAt: string | null;
 }
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 /**
  * Settings > Integrations (spec F14): status, last sync and last error per
@@ -60,7 +60,7 @@ export function IntegrationsManager({
         {items.map((i) => (
           <li
             key={i.provider}
-            className="space-y-2 rounded-lg border p-4"
+            className="space-y-2 rounded-xl border bg-card shadow-card p-4"
             data-testid="integration"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">

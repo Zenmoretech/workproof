@@ -57,7 +57,7 @@ export default async function StaffCalendarPage({
             (j) => j.scheduledStart && utcToZoned(j.scheduledStart, tz).day === d,
           );
           return (
-            <li key={d} className="rounded-lg border p-3">
+            <li key={d} className="rounded-xl border bg-card shadow-card p-3">
               <h2 className="text-sm font-semibold">{formatDay(d, locale)}</h2>
               {list.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{t('nothing')}</p>

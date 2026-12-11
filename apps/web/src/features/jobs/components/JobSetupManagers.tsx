@@ -10,7 +10,7 @@ import { Form } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
 import type { ChecklistTemplate, JobType } from '../types';
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 function useSave() {
   const [busy, setBusy] = useState(false);
@@ -102,7 +102,7 @@ export function JobTypesManager({
         </Button>
       )}
       {editing && (
-        <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
+        <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-4">
           <h2 className="text-base font-semibold">
             {current ? t('editTitle', { name: current.name }) : t('addTitle')}
           </h2>
@@ -261,11 +261,11 @@ export function JobTypesManager({
         </Form>
       )}
       {list.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('empty')}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {list.map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
@@ -412,7 +412,7 @@ export function ChecklistsManager({
         </Button>
       )}
       {editing && (
-        <Form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
+        <Form onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card shadow-card p-4">
           <h2 className="text-base font-semibold">
             {current
               ? t('editTitle', { name: current.name, version: current.version + 1 })
@@ -564,11 +564,11 @@ export function ChecklistsManager({
         </Form>
       )}
       {list.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
           {t('empty')}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-xl border bg-card shadow-card">
           {list.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">

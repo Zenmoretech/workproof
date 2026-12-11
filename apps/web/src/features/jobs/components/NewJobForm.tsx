@@ -11,8 +11,8 @@ import { zonedToUtc } from '../time';
 import type { ChecklistTemplate, Job, JobType, StaffLane } from '../types';
 import { ScheduleWarningList } from './ScheduleWarningList';
 
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
-const area = 'w-full rounded-md border bg-background px-3 py-2 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
+const area = 'w-full rounded-xl border border-input bg-card px-3 py-2 text-base';
 
 interface Site {
   id: string;
@@ -151,7 +151,7 @@ export function NewJobForm({
       )}
 
       <section
-        className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+        className="grid gap-4 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-2"
         aria-label={t('whereSection')}
       >
         <div className="space-y-1">
@@ -258,7 +258,7 @@ export function NewJobForm({
       </section>
 
       <section
-        className="grid gap-4 rounded-lg border p-4 sm:grid-cols-4"
+        className="grid gap-4 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-4"
         aria-label={t('whenSection')}
       >
         <div className="space-y-1">
@@ -296,7 +296,7 @@ export function NewJobForm({
       </section>
 
       {canAssign && (
-        <fieldset className="space-y-1 rounded-lg border p-4">
+        <fieldset className="space-y-1 rounded-xl border bg-card shadow-card p-4">
           <legend className="px-1 text-sm font-medium">{t('people')}</legend>
           {staff.length === 0 && <p className="text-sm text-muted-foreground">{t('noStaff')}</p>}
           {staff.map((s) => (
@@ -316,7 +316,7 @@ export function NewJobForm({
 
       <section
         key={`r-${typeId}`}
-        className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+        className="grid gap-4 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-2"
         aria-label={t('rulesSection')}
       >
         <div className="space-y-1">
@@ -392,7 +392,10 @@ export function NewJobForm({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-lg border p-4" aria-label={t('detailsSection')}>
+      <section
+        className="space-y-4 rounded-xl border bg-card shadow-card p-4"
+        aria-label={t('detailsSection')}
+      >
         {(['instructions', 'description', 'materials'] as const).map((k) => (
           <div key={k} className="space-y-1">
             <label htmlFor={`${id}-${k}`} className="text-sm font-medium">

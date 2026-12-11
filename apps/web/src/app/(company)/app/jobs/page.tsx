@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Jobs' };
 
 const OPEN =
   'DRAFT,SCHEDULED,ASSIGNED,ACCEPTED,IN_PROGRESS,ON_HOLD,SUBMITTED,AWAITING_APPROVAL,REWORK_REQUIRED';
-const control = 'h-touch w-full rounded-md border bg-background px-3 text-base';
+const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
 
 /** Jobs list (spec F5: /app/jobs): search, filters by status, person and day. */
 export default async function JobsPage({
@@ -72,7 +72,7 @@ export default async function JobsPage({
         method="get"
         role="search"
         aria-label={t('filters')}
-        className="grid gap-3 rounded-lg border p-4 sm:grid-cols-4"
+        className="grid gap-3 rounded-xl border bg-card shadow-card p-4 sm:grid-cols-4"
       >
         <label className="space-y-1 text-sm font-medium sm:col-span-2">
           <span>{t('search')}</span>

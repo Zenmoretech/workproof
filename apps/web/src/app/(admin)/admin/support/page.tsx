@@ -38,7 +38,7 @@ export default async function AdminSupportPage() {
       <SupportAccessActions tenants={tenants.map((x) => ({ id: x.id, name: x.name }))} />
       <ul className="space-y-2">
         {requests.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-lg border p-3 text-sm">
+          <li key={r.id} className="space-y-2 rounded-xl border bg-card shadow-card p-3 text-sm">
             <p>
               <span className="font-medium">{r.tenantName}</span> · {t(`state.${r.status}`)}
               {r.active && r.expiresAt

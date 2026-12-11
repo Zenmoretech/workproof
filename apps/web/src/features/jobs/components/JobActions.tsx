@@ -115,7 +115,7 @@ export function JobActions({
       {queued && <Alert tone="info" title={t('queued')} />}
       {error && !blocked && <Alert tone="error" title={error.message || tErr('generic')} />}
       {blocked && (
-        <div role="alert" className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
+        <div role="alert" className="rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
           <p className="font-medium">{t('cannotSubmit')}</p>
           <ul className="mt-1 list-disc pl-5">
             {missing.map((r, i) => (
@@ -145,7 +145,7 @@ export function JobActions({
 
       {asking && pending && (
         <form
-          className="space-y-2 rounded-lg border p-3"
+          className="space-y-2 rounded-xl border bg-card shadow-card p-3"
           onSubmit={(e) => {
             e.preventDefault();
             const text = reason.trim();
@@ -168,7 +168,7 @@ export function JobActions({
             minLength={3}
             maxLength={1000}
             rows={3}
-            className="w-full rounded-md border bg-background px-3 py-2 text-base"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
           />
           {blocked && !canOverride && (
             <p className="text-sm text-muted-foreground">{t('askManager')}</p>

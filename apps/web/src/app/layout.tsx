@@ -1,9 +1,22 @@
 import type { Metadata, Viewport } from 'next';
+import { Noto_Sans_Tamil, Plus_Jakarta_Sans } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { ServiceWorkerRegister } from '@/components/shared/ServiceWorkerRegister';
 import './globals.css';
+
+// Self-hosted at build time (no requests to Google from the browser; CSP font-src 'self').
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+const tamil = Noto_Sans_Tamil({
+  subsets: ['tamil'],
+  variable: '--font-tamil',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: { default: 'WorkProof', template: '%s · WorkProof' },
@@ -29,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={`${jakarta.variable} ${tamil.variable}`}>
       <body className="min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorkerRegister />

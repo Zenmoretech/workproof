@@ -32,7 +32,7 @@ export function Alert({
   return (
     <div
       role={urgent ? 'alert' : 'status'}
-      className={cn('flex gap-3 rounded-lg border p-4 text-sm', toneClass, className)}
+      className={cn('flex gap-3 rounded-xl border p-4 text-sm shadow-card', toneClass, className)}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div>

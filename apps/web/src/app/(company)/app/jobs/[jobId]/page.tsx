@@ -10,6 +10,7 @@ import {
   LiveNextAction,
 } from '@/features/jobs/components/JobHeaderFacts';
 import { JobOverview } from '@/features/jobs/components/JobOverview';
+import { JobProgress } from '@/features/jobs/components/JobProgress';
 import { JobTabs } from '@/features/jobs/components/JobTabs';
 import { CommentsPanel, Panel, TasksPanel } from '@/features/jobs/components/JobWorkPanels';
 import { canRecordWork } from '@/features/jobs/rules';
@@ -54,6 +55,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
       fullLogHref={`/app/jobs/${job.id}/activity`}
     >
       <div className="space-y-4">
+        <JobProgress job={job} />
         <JobTabs
           jobId={job.id}
           active="details"

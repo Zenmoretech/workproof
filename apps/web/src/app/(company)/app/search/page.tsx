@@ -73,7 +73,7 @@ export default async function SearchPage({
             <section
               key={s.key}
               aria-labelledby={`search-${s.key}`}
-              className="rounded-lg border p-4"
+              className="rounded-xl border bg-card shadow-card p-4"
             >
               <h2 id={`search-${s.key}`} className="text-sm font-semibold">
                 {tn(s.key)}

@@ -143,7 +143,7 @@ export function PeoplePanel({
                 required
                 minLength={3}
                 rows={2}
-                className="w-full rounded-md border bg-background px-3 py-2 text-base"
+                className="w-full rounded-xl border border-input bg-card px-3 py-2 text-base"
               />
             </div>
           )}

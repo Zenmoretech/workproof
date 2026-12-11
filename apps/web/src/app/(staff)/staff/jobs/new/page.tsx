@@ -13,7 +13,7 @@ export default async function StaffNewJobPage() {
   const perms = me.membership?.permissions ?? [];
   if (!perms.includes('job.create')) {
     return (
-      <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border bg-card/60 border-dashed p-6 text-center text-sm text-muted-foreground">
         {t('notAllowed')}
       </p>
     );

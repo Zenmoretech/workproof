@@ -23,7 +23,10 @@ export async function ActivityTimeline({
   const views = await describeEvents(events, me?.activeTenant?.timezone ?? 'UTC');
 
   return (
-    <section aria-labelledby="activity-heading" className="rounded-lg border p-4">
+    <section
+      aria-labelledby="activity-heading"
+      className="rounded-xl border bg-card shadow-card p-4"
+    >
       <h2 id="activity-heading" className="text-sm font-semibold">
         {t('activity')}
       </h2>

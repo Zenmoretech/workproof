@@ -107,7 +107,7 @@ export function CorrectionForm({
         rows={3}
         aria-describedby={`${fieldId}-hint${fieldErrors.reason ? ` ${fieldId}-error` : ''}`}
         aria-invalid={!!fieldErrors.reason}
-        className="w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       {fieldErrors.reason && (
         <p id={`${fieldId}-error`} className="text-sm text-destructive">
