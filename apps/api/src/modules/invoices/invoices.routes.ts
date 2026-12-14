@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import {
+  accountingExportQuery,
   createInvoiceSchema,
   financeListQuery,
   issueInvoiceSchema,
@@ -9,6 +10,7 @@ import {
   taxRateSchema,
   updateInvoiceSchema,
   voidInvoiceSchema,
+  type AccountingExportQuery,
   type CreateInvoiceInput,
   type FinanceListQuery,
   type RecordPaymentInput,
@@ -24,6 +26,7 @@ import { requireModule } from '../../common/middleware/require-module';
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
+import { accountingExport } from './accounting-export';
 import * as service from './invoices.service';
 
 /** /api/v1/invoices (spec F12). Issuing and payments need their own permissions (AC-10). */
@@ -53,6 +56,18 @@ invoicesRouter.post(
   validate({ body: createInvoiceSchema }),
   async (req: Request, res: Response) =>
     created(req, res, await service.create(ctx(req), req.valid!.body as CreateInvoiceInput)),
+);
+/** Invoices for Xero or QuickBooks (spec F14 "Accounting"), as a CSV download. */
+invoicesRouter.get(
+  '/accounting-export',
+  requirePermission('invoice.read'),
+  validate({ query: accountingExportQuery }),
+  async (req: Request, res: Response) => {
+    const out = await accountingExport(ctx(req), req.valid!.query as AccountingExportQuery);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${out.filename}"`);
+    return res.send(out.csv);
+  },
 );
 invoicesRouter.get('/:id', read, validate({ params: id }), async (req: Request, res: Response) =>
   ok(req, res, await service.get(req.auth!, idOf(req))),

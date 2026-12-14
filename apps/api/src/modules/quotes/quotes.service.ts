@@ -21,6 +21,7 @@ import {
   today,
   type Ctx,
 } from '../invoices/documents';
+import { textCustomer } from '../integrations/outbound';
 import * as jobsRepo from '../jobs/jobs.repository';
 
 /** F12 quotes (spec §6.9): draft -> sent -> accepted/rejected/expired -> converted. */
@@ -201,7 +202,7 @@ async function move(
 
 /** POST /quotes/:id/send: marks it sent and emails the customer a summary. */
 export async function send(ctx: Ctx, id: string) {
-  const { mail, dto } = await withTenant(ctx.auth.tenantId, async (tx) => {
+  const { mail, dto, text } = await withTenant(ctx.auth.tenantId, async (tx) => {
     const q = await load(tx, id);
     if (q.lines.length === 0)
       throw new AppError('VALIDATION_ERROR', 'Add at least one line first.');
@@ -215,6 +216,10 @@ export async function send(ctx: Ctx, id: string) {
     const fresh = await load(tx, id);
     return {
       dto: toDto(fresh),
+      text:
+        `${company}: quote ${formatQuoteNumber(fresh.quoteNumber)} for ${money(fresh.total, fresh.currency)} ${fresh.currency}` +
+        (fresh.validUntil ? `, valid until ${fresh.validUntil.toISOString().slice(0, 10)}` : '') +
+        '. Contact us to accept it or ask questions.',
       mail: fresh.customer.email
         ? {
             to: fresh.customer.email,
@@ -234,6 +239,7 @@ export async function send(ctx: Ctx, id: string) {
     };
   });
   if (mail) await mailer.send(mail).catch(() => undefined);
+  await textCustomer(ctx.auth.tenantId, dto.customer.id, text);
   return dto;
 }
 

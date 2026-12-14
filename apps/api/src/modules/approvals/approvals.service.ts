@@ -14,6 +14,7 @@ import { hashToken, newToken } from '../../common/security/tokens';
 import { env } from '../../config/env';
 import type { AuthContext } from '../../types/express';
 import { publish } from '../events/events';
+import { textCustomer } from '../integrations/outbound';
 import { jobScope } from '../jobs/jobs.policy';
 import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 
@@ -36,18 +37,26 @@ export interface OutgoingMail {
   text: string;
 }
 
+/** A text (SMS or WhatsApp) for a customer who prefers one, sent if the company is connected. */
+export interface OutgoingText {
+  customerId: string;
+  text: string;
+}
+
 export interface ApprovalSideEffects {
   notificationIds: string[];
   mails: OutgoingMail[];
+  texts: OutgoingText[];
 }
 
-const none = (): ApprovalSideEffects => ({ notificationIds: [], mails: [] });
+const none = (): ApprovalSideEffects => ({ notificationIds: [], mails: [], texts: [] });
 
 export async function sendAfterCommit(tenantId: string, fx: ApprovalSideEffects) {
   await deliverNotifications(tenantId, fx.notificationIds);
   for (const m of fx.mails) {
     await mailer.send(m).catch(() => undefined);
   }
+  for (const t of fx.texts ?? []) await textCustomer(tenantId, t.customerId, t.text);
 }
 
 // ---------------------------------------------------------------------------
@@ -126,6 +135,14 @@ function linkMail(
       `Review the work and approve it, or say what needs fixing:\n${env.APP_URL}/approve/${token}\n\n` +
       `This link works once and expires in ${LINK_DAYS} days.`,
   };
+}
+
+/** The same request as a short text, for customers who prefer SMS or WhatsApp. */
+function linkText(company: string, job: { jobNumber: number; title: string }, token: string) {
+  return (
+    `${company}: please review ${formatJobNumber(job.jobNumber)} ${job.title} and approve it ` +
+    `or say what needs fixing: ${env.APP_URL}/approve/${token} (expires in ${LINK_DAYS} days)`
+  );
 }
 
 async function newLink(tx: TenantTx, tenantId: string, approvalId: string) {
@@ -214,6 +231,7 @@ export async function openApprovals(
     if (contact?.email) {
       const token = await newLink(tx, job.tenantId, a.id);
       fx.mails.push(linkMail(company, job, contact.email, token));
+      fx.texts.push({ customerId: job.customerId, text: linkText(company, job, token) });
     }
   }
 
@@ -541,7 +559,7 @@ export async function requestCustomerApproval(
   const company =
     (await prisma.tenant.findUnique({ where: { id: auth.tenantId }, select: { name: true } }))
       ?.name ?? 'WorkProof';
-  const mail = await withTenant(auth.tenantId, async (tx) => {
+  const sent = await withTenant(auth.tenantId, async (tx) => {
     const job = await tx.job.findFirst({ where: { AND: [{ id: jobId }, jobScope(auth)] } });
     if (!job) throw AppError.notFound('Job');
     if (job.status !== 'AWAITING_APPROVAL') {
@@ -600,9 +618,13 @@ export async function requestCustomerApproval(
       metadata: { approvalId: a.id, requestVersion: a.requestVersion },
       requestId: ctx.requestId,
     });
-    return linkMail(company, job, to, token);
+    return {
+      mail: linkMail(company, job, to, token),
+      text: { customerId: job.customerId, text: linkText(company, job, token) },
+    };
   });
-  await mailer.send(mail);
+  await mailer.send(sent.mail);
+  await textCustomer(auth.tenantId, sent.text.customerId, sent.text.text);
   return listForJob(auth, jobId);
 }
 

@@ -18,7 +18,9 @@ import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { activeMembersWith } from '../../common/members';
 import type { AuthContext } from '../../types/express';
+import { textCustomer } from '../integrations/outbound';
 import { jobScope } from '../jobs/jobs.policy';
+import { checkoutProvider, payUrl } from '../online-payments/online-payments.service';
 import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 import {
   activeCustomer,
@@ -111,7 +113,7 @@ function toDto(i: InvoiceRow, who: Map<string, string>) {
 }
 
 /** Branch-limited finance users see only invoices for jobs in their branches (AC-14). */
-function invoiceScope(auth: AuthContext): Prisma.InvoiceWhereInput {
+export function invoiceScope(auth: AuthContext): Prisma.InvoiceWhereInput {
   if (auth.branchIds === null) return { tenantId: auth.tenantId };
   return { tenantId: auth.tenantId, job: { branchId: { in: [...auth.branchIds] } } };
 }
@@ -180,8 +182,13 @@ export async function list(auth: AuthContext, q: FinanceListQuery) {
   return { ...page, items: page.items.map((i) => toDto(i, who)) };
 }
 
-export function get(auth: AuthContext, id: string) {
-  return finish(withTenant(auth.tenantId, (tx) => dto(tx, auth, id)));
+/** GET /invoices/:id. With a card provider connected, an open invoice carries its pay link. */
+export async function get(auth: AuthContext, id: string) {
+  const d = await finish(withTenant(auth.tenantId, (tx) => dto(tx, auth, id)));
+  const open =
+    ['ISSUED', 'PARTIALLY_PAID', 'OVERDUE'].includes(d.status) && Number(d.balanceDue) > 0;
+  const online = open && !!(await checkoutProvider(auth.tenantId));
+  return { ...d, payUrl: online ? payUrl(auth.tenantId, id) : null };
 }
 
 export function create(ctx: Ctx, input: CreateInvoiceInput) {
@@ -277,6 +284,9 @@ export function update(ctx: Ctx, id: string, input: UpdateInvoiceInput) {
 export async function issue(ctx: Ctx, id: string, dueAt?: string | null) {
   const { auth } = ctx;
   let mail: { to: string; subject: string; text: string } | null = null;
+  const texts: { customerId: string; text: string }[] = [];
+  // With a card provider connected, the customer can pay from the email or text.
+  const pay = (await checkoutProvider(auth.tenantId)) ? payUrl(auth.tenantId, id) : null;
   const result = await finish(
     withTenant(auth.tenantId, async (tx) => {
       const i = await load(tx, auth, id);
@@ -312,13 +322,22 @@ export async function issue(ctx: Ctx, id: string, dueAt?: string | null) {
           subject: `Invoice ${formatInvoiceNumber(n)} from ${company}`,
           text:
             `${company} has issued invoice ${formatInvoiceNumber(n)}.\n\n` +
-            `Total: ${money(i.total, i.currency)} ${i.currency}\nDue: ${due.toISOString().slice(0, 10)}\n`,
+            `Total: ${money(i.total, i.currency)} ${i.currency}\nDue: ${due.toISOString().slice(0, 10)}\n` +
+            (pay ? `\nPay online: ${pay}\n` : ''),
         };
       }
+      texts.push({
+        customerId: i.customerId,
+        text:
+          `${company}: invoice ${formatInvoiceNumber(n)} for ${money(i.total, i.currency)} ${i.currency} ` +
+          `is due on ${due.toISOString().slice(0, 10)}.` +
+          (pay ? ` Pay online: ${pay}` : ''),
+      });
       return dto(tx, auth, id);
     }),
   );
   if (mail) await mailer.send(mail).catch(() => undefined);
+  for (const t of texts) await textCustomer(auth.tenantId, t.customerId, t.text);
   return result;
 }
 

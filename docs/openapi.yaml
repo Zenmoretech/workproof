@@ -58,6 +58,10 @@ tags:
     description: Operations, quality, finance and receivables reports and the dashboard (F13).
   - name: Integrations
     description: Connections to outside services and signed provider webhooks (F14).
+  - name: Payments online
+    description: Invoice pay pages and card checkouts through Stripe or PayHere (F14).
+  - name: Calendar feeds
+    description: Private iCalendar feeds of each person's jobs (F14).
   - name: AI
     description: Draft-only AI assistance, off until a company connects its own key (F15).
   - name: Platform
@@ -2873,6 +2877,28 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /invoices/accounting-export:
+    get:
+      tags: [Invoices]
+      operationId: getInvoicesAccountingExport
+      summary: 'Issued invoices as a Xero or QuickBooks import file (invoice.read)'
+      description: 'One row per invoice line, issued between from and to (company time zone). Needs the accounting integration switched on (409 otherwise). Format defaults to the one saved there.'
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - {
+            name: format,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [xero, quickbooks] },
+          }
+      responses:
+        '200':
+          description: CSV file
+          content: { text/csv: { schema: { type: string } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /invoices/{id}:
     get:
       tags: [Finance]
@@ -3486,8 +3512,8 @@ paths:
     post:
       tags: [Integrations]
       operationId: postIntegrationsWebhooksByProviderByTenantId
-      summary: 'Signed provider events (x-workproof-signature, x-workproof-timestamp)'
-      description: 'HMAC-SHA256 over timestamp + raw body with the company webhook secret, 5-minute replay window. Each event id is processed once (AC-13); failures are retried with backoff, then dead-lettered and reported.'
+      summary: 'Signed provider events (x-workproof-signature, x-workproof-timestamp; Stripe-Signature; PayHere md5sig)'
+      description: 'payments: HMAC-SHA256 over timestamp + raw body with the company webhook secret, 5-minute replay window. stripe: the Stripe-Signature header (also 5 minutes); only paid checkouts are acted on. payhere: a form post checked with md5sig; keyed by order so a replay records nothing. Each event id is processed once (AC-13); failures are retried with backoff, then dead-lettered and reported.'
       parameters:
         - { name: provider, in: path, required: true, schema: { type: string } }
         - { name: tenantId, in: path, required: true, schema: { type: string } }
@@ -3506,6 +3532,150 @@ paths:
                 }
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /integrations/{provider}/test:
+    post:
+      tags: [Integrations]
+      operationId: postIntegrationsByProviderTest
+      summary: 'Try a saved connection with one harmless call (company.update)'
+      description: 'SMS and WhatsApp send a test text to "to"; Maps looks up the company country; Stripe checks the key. The result becomes the connection status. Returns { ok, error, items }.'
+      parameters:
+        - {
+            name: provider,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [sms, whatsapp, maps, stripe] },
+          }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { to: { type: string, example: '+94771234567' } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /pay/{token}:
+    get:
+      tags: [Payments online]
+      operationId: getPayByToken
+      summary: 'An invoice to pay online (no account: the signed token is the key)'
+      description: 'Shows the company, invoice number, balance and whether online payment is available. Tokens are signed with the server secret; a changed token is 404.'
+      parameters:
+        - {
+            name: token,
+            in: path,
+            required: true,
+            schema: { type: string, minLength: 90, maxLength: 100 },
+          }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /pay/{token}/checkout:
+    post:
+      tags: [Payments online]
+      operationId: postPayByTokenCheckout
+      summary: 'Start paying the whole balance with the company card provider'
+      description: 'Stripe: { kind: redirect, url } to a hosted page. PayHere: { kind: form, action, fields } for the browser to post. The provider confirms through the signed webhook; each checkout is recorded once.'
+      parameters:
+        - {
+            name: token,
+            in: path,
+            required: true,
+            schema: { type: string, minLength: 90, maxLength: 100 },
+          }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /calendar-feeds/me:
+    get:
+      tags: [Calendar feeds]
+      operationId: getCalendarFeedsMe
+      summary: 'Whether calendar feeds are on for the company, and whether mine is active'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+
+    post:
+      tags: [Calendar feeds]
+      operationId: postCalendarFeedsMe
+      summary: 'Make a new private feed address (shown once; any old one stops working)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Calendar feeds]
+      operationId: deleteCalendarFeedsMe
+      summary: 'Stop my feed'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+
+  /calendar-feeds/{file}:
+    get:
+      tags: [Calendar feeds]
+      operationId: getCalendarFeedsByFile
+      summary: 'The feed itself (iCalendar), fetched by calendar apps: <token>.ics'
+      description: 'Jobs assigned to the person from 30 days ago to 180 days ahead. No access notes. 404 for unknown or replaced addresses, inactive people, or when the company turned feeds off.'
+      parameters:
+        - {
+            name: file,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: '^[A-Za-z0-9_-]{40,60}\.ics$' },
+          }
+      responses:
+        '200':
+          description: iCalendar file
+          content: { text/calendar: { schema: { type: string } } }
         '404': { $ref: '#/components/responses/NotFound' }
   /ai/report-summary:
     post:

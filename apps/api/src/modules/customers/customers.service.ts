@@ -27,6 +27,7 @@ import {
 } from './customers.policy';
 import * as auditLog from '../audit/audit.service';
 import { checkValues } from '../custom-fields/custom-fields.service';
+import { locate } from '../integrations/outbound';
 import * as repo from './customers.repository';
 
 type Ctx = { auth: AuthContext; requestId: string };
@@ -192,7 +193,12 @@ export function listSites(auth: AuthContext, customerId: string) {
   );
 }
 
-export function createSite(ctx: Ctx, customerId: string, input: CreateSiteInput) {
+export async function createSite(ctx: Ctx, customerId: string, input: CreateSiteInput) {
+  // With Maps connected, a site without a map point gets one from its address.
+  const point =
+    input.latitude == null && input.longitude == null
+      ? await locate(ctx.auth.tenantId, input.address)
+      : null;
   return withTenant(ctx.auth.tenantId, async (tx) => {
     assertNotAnonymized(await loadCustomer(tx, customerId));
     const s = await tx.customerSite.create({
@@ -201,8 +207,8 @@ export function createSite(ctx: Ctx, customerId: string, input: CreateSiteInput)
         customerId,
         label: input.label,
         address: input.address,
-        latitude: input.latitude ?? null,
-        longitude: input.longitude ?? null,
+        latitude: input.latitude ?? point?.latitude ?? null,
+        longitude: input.longitude ?? point?.longitude ?? null,
         accessNotes: input.accessNotes ?? null,
       },
     });
@@ -216,12 +222,25 @@ export function createSite(ctx: Ctx, customerId: string, input: CreateSiteInput)
   });
 }
 
-export function updateSite(ctx: Ctx, customerId: string, siteId: string, input: UpdateSiteInput) {
+export async function updateSite(
+  ctx: Ctx,
+  customerId: string,
+  siteId: string,
+  input: UpdateSiteInput,
+) {
+  // A new address without a new map point: look the point up again (Maps connected).
+  const point =
+    input.address && input.latitude === undefined && input.longitude === undefined
+      ? await locate(ctx.auth.tenantId, input.address)
+      : null;
   return withTenant(ctx.auth.tenantId, async (tx) => {
     assertNotAnonymized(await loadCustomer(tx, customerId));
     const site = await tx.customerSite.findFirst({ where: { id: siteId, customerId } });
     if (!site) throw AppError.notFound('Site');
-    const s = await tx.customerSite.update({ where: { id: siteId }, data: input });
+    const s = await tx.customerSite.update({
+      where: { id: siteId },
+      data: point ? { ...input, latitude: point.latitude, longitude: point.longitude } : input,
+    });
     await audit(tx, ctx, {
       entityType: 'customer',
       entityId: customerId,
