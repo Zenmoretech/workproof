@@ -27,7 +27,18 @@ export class ApiError extends Error {
   /** Field -> issue code, for showing errors next to form fields. */
   fieldErrors(): Record<string, string> {
     return Object.fromEntries(
-      this.details.filter((d) => d.field).map((d) => [d.field!.split('.')[0]!, d.issue]),
+      this.details
+        .filter((d) => d.field)
+        .flatMap((d) => {
+          const top = d.field!.split('.')[0]!;
+          // Nested fields (customFields.meter_reading) are also kept under their full path.
+          return top === d.field
+            ? [[top, d.issue]]
+            : [
+                [top, d.issue],
+                [d.field!, d.issue],
+              ];
+        }),
     );
   }
 }

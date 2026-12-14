@@ -15,6 +15,8 @@ import {
 } from '@/features/customers/components/CustomerHistory';
 import { CustomerStatusBadge } from '@/features/customers/components/CustomerStatusBadge';
 import type { ActivityEvent } from '@/features/activity/types';
+import { ExtraFieldsPanel } from '@/features/custom-fields/components/ExtraFieldsPanel';
+import type { CustomFieldDef } from '@/features/custom-fields/types';
 import type { Customer, Note } from '@/features/customers/types';
 import {
   PortalAccessPanel,
@@ -37,7 +39,7 @@ export default async function CustomerPage({
   const { customerId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) notFound();
 
-  const [customer, notes, events, history, locale, portalAccounts] = await Promise.all([
+  const [customer, notes, events, history, locale, portalAccounts, fields] = await Promise.all([
     serverGet<Customer>(`/customers/${customerId}`),
     serverGet<Note[]>(`/customers/${customerId}/notes`),
     serverGet<ActivityEvent[]>(`/customers/${customerId}/activity?limit=15`),
@@ -45,6 +47,7 @@ export default async function CustomerPage({
     getLocale(),
     // Null when the plan has no customer portal: the panel then stays hidden.
     serverGet<PortalAccount[]>(`/customers/${customerId}/portal-accounts`),
+    serverGet<CustomFieldDef[]>('/custom-fields?entity=CUSTOMER&includeArchived=true'),
   ]);
   if (!customer) notFound();
 
@@ -68,6 +71,12 @@ export default async function CustomerPage({
     >
       <div className="space-y-4">
         <ProfilePanel customer={customer} canEdit={canEdit} />
+        <ExtraFieldsPanel
+          fields={fields ?? []}
+          values={customer.customFields ?? {}}
+          canEdit={canEdit && !customer.anonymized}
+          path={`/customers/${customer.id}`}
+        />
         <ContactsPanel customer={customer} canEdit={canEdit} />
         <SitesPanel customer={customer} canEdit={canEdit} />
         {portalAccounts && (

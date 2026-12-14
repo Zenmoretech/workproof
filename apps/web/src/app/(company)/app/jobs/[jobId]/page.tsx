@@ -11,6 +11,7 @@ import {
   LiveJobStatus,
   LiveNextAction,
 } from '@/features/jobs/components/JobHeaderFacts';
+import { ExtraFieldsPanel } from '@/features/custom-fields/components/ExtraFieldsPanel';
 import { JobOverview } from '@/features/jobs/components/JobOverview';
 import { JobProgress } from '@/features/jobs/components/JobProgress';
 import { JobTabs } from '@/features/jobs/components/JobTabs';
@@ -41,7 +42,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
 
   const data = await jobPageData(jobId, perms, timeZone);
   if (!data) notFound();
-  const { job, events, comments, checklist, staff } = data;
+  const { job, events, comments, checklist, staff, customFields } = data;
   const canUpdate = perms.includes('job.update');
 
   return (
@@ -87,6 +88,24 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
           customerHref={
             perms.includes('customer.read') ? `/app/customers/${job.customer.id}` : undefined
           }
+        />
+        <ExtraFieldsPanel
+          fields={customFields}
+          values={job.customFields ?? {}}
+          canEdit={
+            canUpdate &&
+            [
+              'DRAFT',
+              'SCHEDULED',
+              'ASSIGNED',
+              'ACCEPTED',
+              'IN_PROGRESS',
+              'ON_HOLD',
+              'REWORK_REQUIRED',
+            ].includes(job.status)
+          }
+          path={`/jobs/${job.id}`}
+          version={job.version}
         />
         <PeoplePanel
           job={job}

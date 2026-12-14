@@ -243,6 +243,13 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: '/app/settings/activity', labelKey: 'activity', permission: 'audit.read' },
   { href: '/app/settings/job-types', labelKey: 'jobTypes', permission: 'checklist.manage' },
   { href: '/app/settings/checklists', labelKey: 'checklists', permission: 'checklist.manage' },
+  { href: '/app/settings/fields', labelKey: 'fields', permission: 'company.update' },
+  {
+    href: '/app/settings/automations',
+    labelKey: 'automations',
+    permission: 'company.update',
+    module: 'automation',
+  },
   // Everyone chooses their own notifications.
   { href: '/app/settings/notifications', labelKey: 'notifications' },
   { href: '/app/settings/integrations', labelKey: 'integrations', permission: 'company.update' },

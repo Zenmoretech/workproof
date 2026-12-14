@@ -14,6 +14,11 @@ import { api } from '@/lib/api-client';
 import { useApiForm } from '@/features/auth/use-api-form';
 import type { Customer, CustomerSummary } from '../types';
 import { CustomerFields, readCustomerFields } from './CustomerFields';
+import {
+  CustomFieldInputs,
+  readCustomFieldValues,
+} from '@/features/custom-fields/components/CustomFieldInputs';
+import type { CustomFieldDef } from '@/features/custom-fields/types';
 import { CustomerStatusBadge } from './CustomerStatusBadge';
 
 /** Customers list (spec F3: /app/customers): search, filter, add, export. */
@@ -21,10 +26,13 @@ export function CustomerList({
   customers,
   canCreate,
   canExport,
+  customFields = [],
 }: {
   customers: CustomerSummary[];
   canCreate: boolean;
   canExport: boolean;
+  /** The company's own customer fields, asked for when adding a customer. */
+  customFields?: CustomFieldDef[];
 }) {
   const t = useTranslations('customers');
   const tType = useTranslations('customers.type');
@@ -61,7 +69,7 @@ export function CustomerList({
         )}
       </div>
 
-      {adding && <AddCustomerForm onCancel={() => setAdding(false)} />}
+      {adding && <AddCustomerForm customFields={customFields} onCancel={() => setAdding(false)} />}
 
       <div className="flex flex-wrap gap-3">
         {/* A plain GET form: searching works even before JavaScript has loaded. */}
@@ -154,15 +162,28 @@ export function CustomerList({
   );
 }
 
-function AddCustomerForm({ onCancel }: { onCancel: () => void }) {
+function AddCustomerForm({
+  onCancel,
+  customFields,
+}: {
+  onCancel: () => void;
+  customFields: CustomFieldDef[];
+}) {
   const t = useTranslations('customers');
   const { busy, formError, fieldErrors, run } = useApiForm();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fields = readCustomerFields(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const fields = readCustomerFields(form);
+    const answers = Object.fromEntries(
+      Object.entries(readCustomFieldValues(form, customFields)).filter(([, v]) => v !== null),
+    );
     void run(async () => {
-      const created = await api.post<Customer>('/customers', fields);
+      const created = await api.post<Customer>('/customers', {
+        ...fields,
+        ...(Object.keys(answers).length ? { customFields: answers } : {}),
+      });
       // Straight to the new customer, where sites and contacts are added. A full page
       // load: in-app navigation right after a save has proved unreliable.
       window.location.assign(`/app/customers/${created.id}`);
@@ -174,6 +195,7 @@ function AddCustomerForm({ onCancel }: { onCancel: () => void }) {
       <h2 className="text-base font-semibold">{t('addTitle')}</h2>
       {formError && <Alert tone="error" title={formError} />}
       <CustomerFields errors={fieldErrors} />
+      <CustomFieldInputs fields={customFields} errors={fieldErrors} />
       <div className="flex gap-2">
         <Button type="submit" disabled={busy} aria-busy={busy}>
           {t('create')}

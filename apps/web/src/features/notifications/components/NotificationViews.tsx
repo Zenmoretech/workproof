@@ -84,6 +84,14 @@ export function NotificationList({
                     >
                       {text}
                     </Link>
+                  ) : p.link?.startsWith('/app/') && jobBase.startsWith('/app') ? (
+                    <Link
+                      href={p.link}
+                      onClick={() => void read(n.id)}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
+                      {text}
+                    </Link>
                   ) : (
                     <p className="font-medium">{text}</p>
                   )}
@@ -110,10 +118,12 @@ export function NotificationList({
   );
 }
 
+type Channel = 'IN_APP' | 'EMAIL' | 'PUSH';
+
 export interface PreferenceRow {
   eventType: string;
   recipients: string;
-  channels: { channel: 'IN_APP' | 'EMAIL'; enabled: boolean }[];
+  channels: { channel: Channel; enabled: boolean }[];
 }
 
 /** Per-person settings: which events reach them, in the app and by email (spec F9). */
@@ -128,7 +138,7 @@ export function NotificationPreferences({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  async function toggle(eventType: string, channel: 'IN_APP' | 'EMAIL', enabled: boolean) {
+  async function toggle(eventType: string, channel: Channel, enabled: boolean) {
     setError(null);
     setSaved(false);
     try {
@@ -154,12 +164,11 @@ export function NotificationPreferences({
             <th scope="col" className="py-2 pr-2 font-medium">
               {t('eventColumn')}
             </th>
-            <th scope="col" className="px-2 py-2 text-center font-medium">
-              {t('channel.IN_APP')}
-            </th>
-            <th scope="col" className="px-2 py-2 text-center font-medium">
-              {t('channel.EMAIL')}
-            </th>
+            {(prefs[0]?.channels ?? []).map((c) => (
+              <th key={c.channel} scope="col" className="px-2 py-2 text-center font-medium">
+                {t(`channel.${c.channel}`)}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>

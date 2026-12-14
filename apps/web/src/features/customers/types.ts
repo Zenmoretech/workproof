@@ -43,6 +43,8 @@ export interface Note {
 }
 
 export interface Customer {
+  /** Answers to the company's own customer fields (spec §9). */
+  customFields: Record<string, string | number | boolean>;
   id: string;
   customerType: CustomerType;
   name: string;

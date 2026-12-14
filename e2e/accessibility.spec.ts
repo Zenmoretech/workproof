@@ -40,6 +40,8 @@ const PAGES = [
   '/app/reports?report=receivables',
   '/app/settings/integrations',
   '/app/settings/subscription',
+  '/app/settings/fields',
+  '/app/settings/automations',
   '/app/projects',
   '/app/service-plans',
   '/app/service-plans?new',

@@ -7,10 +7,12 @@
  *   shared phone.
  * - API calls are never touched. F8 adds the IndexedDB offline queue (src/offline/)
  *   for job updates and evidence made while offline.
+ * - Push alerts (spec §17): shows the alert the server sent, and opens its page
+ *   (same site only) when tapped, reusing an open WorkProof window if there is one.
  *
  * Bump VERSION to drop old caches after changing this file.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `workproof-static-${VERSION}`;
 const OFFLINE_URL = '/offline';
 const PRECACHE = [
@@ -74,4 +76,42 @@ self.addEventListener('fetch', (event) => {
       ),
     );
   }
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'WorkProof', body: event.data ? event.data.text() : '' };
+  }
+  const title = typeof data.title === 'string' && data.title ? data.title : 'WorkProof';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === 'string' ? data.body : '',
+      tag: typeof data.tag === 'string' ? data.tag : undefined,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: typeof data.url === 'string' ? data.url : '/go/notifications' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Only paths on this site: an alert can never send someone elsewhere.
+  const raw = (event.notification.data && event.notification.data.url) || '/go/notifications';
+  const target = new URL(
+    raw.startsWith('/') && !raw.startsWith('//') ? raw : '/go/notifications',
+    self.location.origin,
+  );
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) {
+        return open.focus().then((w) => (w && 'navigate' in w ? w.navigate(target.href) : null));
+      }
+      return self.clients.openWindow(target.href);
+    }),
+  );
 });

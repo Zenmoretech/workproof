@@ -4,6 +4,11 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { APPROVAL_POLICIES, JOB_PRIORITIES } from '@workproof/shared';
 import { Alert } from '@/components/shared/Alert';
+import {
+  CustomFieldInputs,
+  readCustomFieldValues,
+} from '@/features/custom-fields/components/CustomFieldInputs';
+import type { CustomFieldDef } from '@/features/custom-fields/types';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
@@ -37,6 +42,7 @@ export function NewJobForm({
   defaultCustomerId,
   defaultProjectId,
   doneBase,
+  customFields = [],
 }: {
   customers: { id: string; name: string }[];
   jobTypes: JobType[];
@@ -50,9 +56,12 @@ export function NewJobForm({
   defaultProjectId?: string;
   /** Where the new job opens: "/app/jobs" or "/staff/jobs". */
   doneBase: string;
+  /** The company's own job fields (spec §9). */
+  customFields?: CustomFieldDef[];
 }) {
   const t = useTranslations('jobs.form');
   const tj = useTranslations('jobs');
+  const tc = useTranslations('customFields');
   const id = useId();
   const [customerId, setCustomerId] = useState(defaultCustomerId ?? '');
   const [sites, setSites] = useState<Site[]>([]);
@@ -126,6 +135,10 @@ export function NewJobForm({
     }
     const override = text('overrideReason');
     if (override) body.overrideReason = override;
+    const answers = Object.fromEntries(
+      Object.entries(readCustomFieldValues(f, customFields)).filter(([, v]) => v !== null),
+    );
+    if (Object.keys(answers).length) body.customFields = answers;
 
     setBusy(true);
     setError(null);
@@ -425,6 +438,16 @@ export function NewJobForm({
           </p>
         </div>
       </section>
+
+      {customFields.some((x) => !x.archived) && (
+        <section
+          className="space-y-3 rounded-xl border bg-card shadow-card p-4"
+          aria-label={tc('panelTitle')}
+        >
+          <h2 className="text-base font-semibold">{tc('panelTitle')}</h2>
+          <CustomFieldInputs fields={customFields} errors={error?.fieldErrors()} />
+        </section>
+      )}
 
       {conflict && (
         <div className="space-y-1">

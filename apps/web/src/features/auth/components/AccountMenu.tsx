@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '@/lib/api-client';
+import { forgetPushOnThisDevice } from '@/features/notifications/push';
 import { clearDevice, pendingChanges } from '@/offline/queue';
 
 /** Account button in the top bar: who is signed in, account security, sign out. */
@@ -45,6 +46,8 @@ export function AccountMenu({
     // Changes still waiting on this device would be lost: ask first (AC-12).
     const waiting = await pendingChanges();
     if (waiting > 0 && !window.confirm(t('unsentChanges', { count: waiting }))) return;
+    // Stop this phone getting the next person's alerts, while still signed in.
+    await forgetPushOnThisDevice();
     await api.post('/auth/logout').catch(() => undefined);
     // Nothing of this person's stays on a shared phone.
     await clearDevice();
