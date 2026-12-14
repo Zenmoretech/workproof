@@ -422,8 +422,10 @@ describe.skipIf(process.env.DB_TESTS !== '1')('integrations with fake providers'
   it('exports issued invoices for Xero or QuickBooks once accounting is switched on', async () => {
     const s = await jobSetup();
     const invoice = await issuedInvoice(s);
-    const today = new Date().toISOString().slice(0, 10);
-    const q = `from=${today}&to=${today}`;
+    // A day either side: the company's own date can differ from the UTC date.
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const today = day(-1);
+    const q = `from=${day(-1)}&to=${day(1)}`;
     expect((await s.owner.get(`/api/v1/invoices/accounting-export?${q}`)).status).toBe(409);
     await connect(s, 'accounting', { format: 'xero', salesAccount: '4000' });
 
