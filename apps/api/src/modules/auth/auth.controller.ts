@@ -134,3 +134,19 @@ export async function acceptInvitation(req: Request, res: Response) {
   if (result.mfaPending) return ok(req, res, { mfaRequired: true });
   return respondWithMe(req, res, session.id);
 }
+
+export async function lookupPortalInvitation(req: Request, res: Response) {
+  return ok(req, res, await service.lookupPortalInvitation(body<{ token: string }>(req).token));
+}
+
+/** Accept a customer-portal invitation: signs the customer in to that company's portal. */
+export async function acceptPortalInvitation(req: Request, res: Response) {
+  const result = await service.acceptPortalInvitation(body<AcceptInvitationInput>(req), ctx(req));
+  const { token, session } = await createSession(req, result.userId, {
+    activeTenantId: result.tenantId,
+    mfaPending: result.mfaPending,
+  });
+  setSessionCookie(res, token);
+  if (result.mfaPending) return ok(req, res, { mfaRequired: true });
+  return respondWithMe(req, res, session.id);
+}

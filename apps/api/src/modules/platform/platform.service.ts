@@ -74,22 +74,35 @@ export async function overview() {
 export async function listTenants(q: { q?: string }) {
   const rows = await prisma.tenant.findMany({
     where: q.q ? { name: { contains: q.q, mode: 'insensitive' } } : {},
-    include: { subscription: { include: { plan: { select: { key: true, name: true } } } } },
+    include: tenantInclude,
     orderBy: { createdAt: 'desc' },
     take: 200,
   });
-  return Promise.all(
-    rows.map(async (t) => ({
-      id: t.id,
-      name: t.name,
-      slug: t.slug,
-      countryCode: t.countryCode,
-      status: t.status,
-      statusReason: t.statusReason,
-      createdAt: t.createdAt.toISOString(),
-      plan: t.subscription ? { ...t.subscription.plan, status: t.subscription.status } : null,
-      usage: await usageOf(t.id),
-    })),
+  return Promise.all(rows.map(tenantDto));
+}
+
+const tenantInclude = {
+  subscription: { include: { plan: { select: { key: true, name: true } } } },
+} satisfies Prisma.TenantInclude;
+
+async function tenantDto(t: Prisma.TenantGetPayload<{ include: typeof tenantInclude }>) {
+  return {
+    id: t.id,
+    name: t.name,
+    slug: t.slug,
+    countryCode: t.countryCode,
+    status: t.status,
+    statusReason: t.statusReason,
+    createdAt: t.createdAt.toISOString(),
+    plan: t.subscription ? { ...t.subscription.plan, status: t.subscription.status } : null,
+    usage: await usageOf(t.id),
+  };
+}
+
+/** One company, as the list shows it. */
+async function oneTenant(tenantId: string) {
+  return tenantDto(
+    await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, include: tenantInclude }),
   );
 }
 
@@ -102,7 +115,7 @@ export async function setTenantStatus(
 ) {
   const t = await prisma.tenant.findUnique({ where: { id: tenantId } });
   if (!t) throw AppError.notFound('Company');
-  if (t.status === status) return listTenants({});
+  if (t.status === status) return oneTenant(tenantId);
   await prisma.tenant.update({
     where: { id: tenantId },
     data: { status, statusReason: status === 'ACTIVE' ? null : reason },
@@ -131,7 +144,8 @@ export async function setTenantStatus(
       requestId: ctx.requestId,
     }),
   );
-  return listTenants({});
+  // Only the changed company: listing every company here cost hundreds of queries.
+  return oneTenant(tenantId);
 }
 
 // ---------------------------------------------------------------------------

@@ -42,6 +42,8 @@ tags:
     description: Jobs, assignment, the status workflow, tasks, comments and checklist answers (F5, F6).
   - name: Job setup
     description: Job types and versioned checklist templates (F6).
+  - name: Customer portal
+    description: What signed-in customers see and do (F11), portal invitations, and the requests they send.
   - name: Scheduling
     description: Calendar, dispatch board staff lanes and clash checks (F7).
   - name: Evidence
@@ -3867,6 +3869,516 @@ paths:
                   properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
                 }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/summary:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalSummary
+      summary: "The signed-in customer's home: company, customer and counts"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/jobs:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalJobs
+      summary: "The customer's jobs (no drafts or archived jobs)"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/jobs/{id}:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalJobsById
+      summary: 'One job with its tasks and the evidence shared with the customer'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /portal/approvals:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalApprovals
+      summary: "The customer's approval requests, newest first"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/approvals/{id}:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalApprovalsById
+      summary: 'What the customer is asked to approve: summary and customer-visible evidence'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /portal/approvals/{id}/decision:
+    post:
+      tags: [Customer portal]
+      operationId: postPortalApprovalsByIdDecision
+      summary: 'Approve, reject or ask a question; quote requestVersion. Any emailed link for it stops working'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /portal/quotes:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalQuotes
+      summary: 'Quotes sent to the customer (no drafts)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/quotes/{id}/accept:
+    post:
+      tags: [Customer portal]
+      operationId: postPortalQuotesByIdAccept
+      summary: 'The customer accepts a sent quote'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /portal/quotes/{id}/reject:
+    post:
+      tags: [Customer portal]
+      operationId: postPortalQuotesByIdReject
+      summary: 'The customer declines a sent quote'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /portal/invoices:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalInvoices
+      summary: "The customer's issued invoices with lines and balance due"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/payments:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalPayments
+      summary: "Payments recorded against the customer's invoices"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/sites:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalSites
+      summary: "The customer's sites, for the request form"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/requests:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalRequests
+      summary: "The customer's service requests and support messages with the company's replies"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Customer portal]
+      operationId: postPortalRequests
+      summary: 'Send a service request or support message; people who manage customers are notified'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /portal-invitations/lookup:
+    post:
+      tags: [Customer portal]
+      operationId: postPortalInvitationsLookup
+      summary: 'Who a portal invitation is for (from the emailed link)'
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /portal-invitations/accept:
+    post:
+      tags: [Customer portal]
+      operationId: postPortalInvitationsAccept
+      summary: 'Accept a portal invitation: create the account (or prove an existing one) and sign in'
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /customers/{id}/portal-accounts:
+    get:
+      tags: [Customers]
+      operationId: getCustomersByIdPortalAccounts
+      summary: 'Who can sign in to the customer portal for this customer'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Customers]
+      operationId: postCustomersByIdPortalAccounts
+      summary: 'Invite a customer contact to the portal by email'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /customers/{id}/portal-accounts/{accountId}/resend:
+    post:
+      tags: [Customers]
+      operationId: postCustomersByIdPortalAccountsByAccountIdResend
+      summary: 'Send a pending portal invitation again with a fresh link'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /customers/{id}/portal-accounts/{accountId}/disable:
+    post:
+      tags: [Customers]
+      operationId: postCustomersByIdPortalAccountsByAccountIdDisable
+      summary: 'Turn off portal access for this person at once'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: accountId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /customer-requests:
+    get:
+      tags: [Customers]
+      operationId: getCustomerRequests
+      summary: 'Requests customers sent from the portal, open first'
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /customer-requests/{id}:
+    patch:
+      tags: [Customers]
+      operationId: patchCustomerRequestsById
+      summary: 'Reply to a request and keep it open, close it or decline it (a reason is needed to decline)'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /scheduling/time-off:
+    get:
+      tags: [Scheduling]
+      operationId: getSchedulingTimeOff
+      summary: 'Time off overlapping a window (from, to, userId)'
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string } }
+        - { name: to, in: query, required: false, schema: { type: string } }
+        - { name: userId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Scheduling]
+      operationId: postSchedulingTimeOff
+      summary: 'Add time off (leave) for a team member, in whole days'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /scheduling/time-off/{id}:
+    delete:
+      tags: [Scheduling]
+      operationId: deleteSchedulingTimeOffById
+      summary: 'Remove a time-off entry'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     sessionCookie:

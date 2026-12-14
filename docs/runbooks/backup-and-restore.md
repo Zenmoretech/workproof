@@ -21,9 +21,10 @@ a row is never shown to anyone.
 
 - **RPO** (data you may lose): at most 24 hours with nightly dumps; minutes with
   point-in-time recovery switched on at the database provider (recommended).
-- **RTO** (time to be back): 2 hours for a full restore.
+- **RTO** (time to be back): 8 hours for a full restore during the pilot, as the
+  spec sets; aim for 2 hours once restores have been practised.
 
-These are starting values. The owner confirms them before the pilot (spec §25).
+These are the pilot targets. The owner confirms them before the pilot (spec §25).
 
 ## Nightly database backup
 

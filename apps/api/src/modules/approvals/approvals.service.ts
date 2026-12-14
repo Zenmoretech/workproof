@@ -617,12 +617,26 @@ async function linkFor(token: string) {
 /** GET /approvals/link/:token: what the customer sees (customer-visible evidence only). */
 export async function viewByLink(token: string) {
   const link = await linkFor(token);
+  return customerView(link.tenantId, link.approvalId);
+}
+
+/**
+ * What a customer sees about one approval request: the work summary and only the
+ * evidence marked customer-visible. Used by the emailed link and the portal.
+ */
+async function customerView(tenantId: string, approvalId: string, customerId?: string) {
   const tenant = await prisma.tenant.findUniqueOrThrow({
-    where: { id: link.tenantId },
+    where: { id: tenantId },
     select: { name: true, timezone: true },
   });
-  return withTenant(link.tenantId, async (tx) => {
-    const a = await tx.approval.findUniqueOrThrow({ where: { id: link.approvalId } });
+  return withTenant(tenantId, async (tx) => {
+    const a = await tx.approval.findFirst({
+      where: {
+        id: approvalId,
+        ...(customerId ? { approverType: 'CUSTOMER', job: { customerId } } : {}),
+      },
+    });
+    if (!a) throw AppError.notFound('Approval');
     const job = await tx.job.findUniqueOrThrow({
       where: { id: a.jobId },
       include: {
@@ -640,9 +654,14 @@ export async function viewByLink(token: string) {
       },
     });
     return {
+      id: a.id,
+      jobId: a.jobId,
       company: tenant.name,
       timeZone: tenant.timezone,
       status: a.status,
+      comment: a.comment,
+      decidedAt: a.decidedAt?.toISOString() ?? null,
+      requestedAt: a.requestedAt.toISOString(),
       requestVersion: a.requestVersion,
       approverName: a.approverName,
       summary: a.summary,
@@ -710,6 +729,66 @@ export async function decideByLink(token: string, input: ApprovalDecisionInput, 
   await sendAfterCommit(link.tenantId, result.fx);
   publish(link.tenantId, { type: 'approval' });
   return result.receipt;
+}
+
+// ---------------------------------------------------------------------------
+// Customer portal (F11): signed-in customers see and decide their own requests.
+// ---------------------------------------------------------------------------
+
+export interface PortalCaller {
+  tenantId: string;
+  customerId: string;
+  userId: string;
+  name: string;
+}
+
+/** The customer's approval requests (newest first), open ones included. */
+export async function listForCustomer(p: PortalCaller) {
+  return withTenant(p.tenantId, async (tx) => {
+    const rows = await tx.approval.findMany({
+      where: {
+        approverType: 'CUSTOMER',
+        status: { not: 'CANCELLED' },
+        job: { customerId: p.customerId },
+      },
+      orderBy: { requestedAt: 'desc' },
+      take: 200,
+    });
+    return rows.map(toApprovalDto);
+  });
+}
+
+export function viewForCustomer(p: PortalCaller, approvalId: string) {
+  return customerView(p.tenantId, approvalId, p.customerId);
+}
+
+/** A signed-in customer decides in the portal; any emailed link for it stops working. */
+export async function decideAsCustomer(
+  p: PortalCaller,
+  approvalId: string,
+  input: ApprovalDecisionInput,
+  requestId: string,
+) {
+  const result = await withTenant(p.tenantId, async (tx) => {
+    const a = await tx.approval.findFirst({
+      where: { id: approvalId, approverType: 'CUSTOMER', job: { customerId: p.customerId } },
+    });
+    if (!a) throw AppError.notFound('Approval');
+    assertDecidable(a, input.requestVersion);
+    await tx.approvalLink.updateMany({
+      where: { approvalId: a.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    const fx = await applyDecision(tx, { tenantId: p.tenantId, actorId: p.userId, requestId }, a, {
+      decision: input.decision,
+      comment: input.comment ?? null,
+      decidedByName: p.name,
+    });
+    return { fx, dto: toApprovalDto(await tx.approval.findUniqueOrThrow({ where: { id: a.id } })) };
+  });
+  await sendAfterCommit(p.tenantId, result.fx);
+  publish(p.tenantId, { type: 'approval' });
+  return result.dto;
 }
 
 // ---------------------------------------------------------------------------

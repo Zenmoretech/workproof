@@ -26,6 +26,10 @@ export const NOTIFICATION_EVENTS = {
   'approval.clarification_requested': { recipients: 'managers', defaults: ['IN_APP', 'EMAIL'] },
   'payment.recorded': { recipients: 'finance', defaults: ['IN_APP'] },
   'integration.failed': { recipients: 'company admins', defaults: ['IN_APP', 'EMAIL'] },
+  'customer.request_received': {
+    recipients: 'people who manage customers',
+    defaults: ['IN_APP', 'EMAIL'],
+  },
 } as const satisfies Record<
   string,
   { recipients: string; defaults: readonly NotificationChannel[] }

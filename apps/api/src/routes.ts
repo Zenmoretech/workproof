@@ -4,6 +4,11 @@ import { expensesRouter } from './modules/expenses/expenses.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.routes';
 import { adminRouter, aiRouter } from './modules/platform/platform.routes';
+import {
+  customerRequestsRouter,
+  portalInvitationsRouter,
+  portalRouter,
+} from './modules/portal/portal.routes';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { quotesRouter } from './modules/quotes/quotes.routes';
 import { recurringRouter } from './modules/recurring/recurring.routes';
@@ -61,6 +66,9 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/integrations': integrationsRouter,
   '/ai': aiRouter,
   '/admin': adminRouter,
+  '/portal': portalRouter,
+  '/portal-invitations': portalInvitationsRouter,
+  '/customer-requests': customerRequestsRouter,
 };
 
 export const apiRouter = Router();

@@ -1,10 +1,17 @@
 import { isPermission } from '@workproof/shared';
 import type { MeRow } from './auth.repository';
 
+type MeWithPortal = MeRow & { portalCustomer: { id: string; name: string } | null };
+
 /** GET /auth/me response: who is signed in, which company is open, what they may do. */
-export function toMeDto(row: MeRow) {
+export function toMeDto(row: MeWithPortal) {
   const { user } = row;
   const active = user.memberships.find((m) => m.tenantId === row.activeTenantId) ?? null;
+  const account = active
+    ? null
+    : (user.portalAccounts.find((p) => p.tenantId === row.activeTenantId) ?? null);
+  const portal =
+    account && row.portalCustomer ? { ...account, customer: row.portalCustomer } : null;
 
   return {
     user: {
@@ -43,6 +50,18 @@ export function toMeDto(row: MeRow) {
       tenantName: m.tenant.name,
       roleName: m.role.name,
     })),
+    /**
+     * Set when the open company is one the user reaches as a customer (portal),
+     * not as a member. Customers never get a membership or permissions.
+     */
+    portal: portal
+      ? {
+          tenantId: portal.tenant.id,
+          companyName: portal.tenant.name,
+          customerId: portal.customer.id,
+          customerName: portal.customer.name,
+        }
+      : null,
   };
 }
 export type MeDto = ReturnType<typeof toMeDto>;

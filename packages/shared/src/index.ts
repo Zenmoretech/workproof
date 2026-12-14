@@ -22,3 +22,4 @@ export * from './schemas/approval';
 export * from './schemas/finance';
 export * from './schemas/platform';
 export * from './schemas/project';
+export * from './schemas/portal';
