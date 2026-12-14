@@ -61,7 +61,7 @@ for quick questions and feedback.
 
 Every request tagged "idea" or "confusing" goes into the pilot feedback list. Review
 it every two weeks with the owner, together with the pilot success measures
-(see docs/legal/pilot-success-metrics.md when written).
+(see docs/legal/pilot-success-metrics.md).
 
 ## Escalation
 
