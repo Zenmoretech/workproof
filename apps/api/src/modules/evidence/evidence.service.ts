@@ -10,6 +10,7 @@ import {
 import { scanner, type ScanResult } from '../../adapters/scanner/clamav';
 import { storage } from '../../adapters/storage/s3';
 import { dayStart, nextDay } from '../../common/dates';
+import { assertCanStore } from '../../common/plan-limits';
 import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { recordActivity } from '../../common/events/activity';
@@ -69,6 +70,15 @@ async function toDto(e: EvidenceRow, names: Map<string, string>) {
     deviceReported: {
       capturedAt: e.clientCapturedAt?.toISOString() ?? null,
       source: e.captureSource,
+      /** Device-reported; may be inaccurate or spoofed (spec §8). Removed after retention. */
+      location:
+        e.latitude !== null && e.longitude !== null
+          ? {
+              latitude: Number(e.latitude),
+              longitude: Number(e.longitude),
+              accuracyM: e.locationAccuracyM,
+            }
+          : null,
     },
     deletionRequest: e.deletionRequestedAt
       ? {
@@ -137,6 +147,7 @@ export async function uploadUrl(ctx: Ctx, jobId: string, input: EvidenceUploadUr
       { field: 'file', issue: problem },
     ]);
   }
+  await assertCanStore(auth.tenantId, input.sizeBytes);
   const mediaType = input.mediaType.toLowerCase().split(';')[0]!.trim();
   const maxBytes =
     EVIDENCE_UPLOAD_POLICY.maxBytesByType?.[mediaType] ?? EVIDENCE_UPLOAD_POLICY.maxBytes;
@@ -144,6 +155,16 @@ export async function uploadUrl(ctx: Ctx, jobId: string, input: EvidenceUploadUr
   const row = await withTenant(auth.tenantId, async (tx) => {
     const job = await loadJob(tx, auth, jobId);
     assertCanUpload(auth, job);
+    // Location only where the job type asks for it (spec §8, §19 privacy: no tracking by default).
+    const capture = job.jobType?.locationCapture ?? 'OFF';
+    if (capture === 'REQUIRED' && !input.location) {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        'This kind of job records where photos are taken. Allow location and try again.',
+        [{ field: 'location', issue: 'location_required' }],
+      );
+    }
+    const location = capture === 'OFF' ? null : (input.location ?? null);
     if (
       input.checklistItemId &&
       !job.checklist?.items.some((i) => i.id === input.checklistItemId)
@@ -168,6 +189,12 @@ export async function uploadUrl(ctx: Ctx, jobId: string, input: EvidenceUploadUr
         checklistItemId: input.checklistItemId ?? null,
         clientCapturedAt: input.clientCapturedAt ? new Date(input.clientCapturedAt) : null,
         captureSource: input.captureSource,
+        latitude: location?.latitude ?? null,
+        longitude: location?.longitude ?? null,
+        locationAccuracyM:
+          location?.accuracyM === null || location?.accuracyM === undefined
+            ? null
+            : Math.round(location.accuracyM),
       },
     });
   });

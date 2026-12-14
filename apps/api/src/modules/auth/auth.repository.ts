@@ -1,4 +1,4 @@
-import { prisma, type Prisma } from '@workproof/db';
+import { prisma, type Prisma, withTenant } from '@workproof/db';
 import { hashToken } from '../../common/security/tokens';
 
 /** The only file in the auth module that talks to the database (plan conventions). */
@@ -40,7 +40,21 @@ export async function defaultTenantFor(userId: string) {
     orderBy: { createdAt: 'asc' },
     select: { tenantId: true },
   });
-  return m?.tenantId ?? null;
+  if (m) return m.tenantId;
+  // Customer-portal users have no membership: open the company that invited them.
+  const p = await prisma.portalAccount.findFirst({
+    where: { userId, status: 'ACTIVE', tenant: { status: 'ACTIVE' } },
+    orderBy: { createdAt: 'asc' },
+    select: { tenantId: true },
+  });
+  return p?.tenantId ?? null;
+}
+
+/** The user's active portal account in a company, if any (customer portal, F11). */
+export function activePortalAccount(userId: string, tenantId: string) {
+  return prisma.portalAccount.findFirst({
+    where: { userId, tenantId, status: 'ACTIVE', tenant: { status: 'ACTIVE' } },
+  });
 }
 
 export function activeMembership(userId: string, tenantId: string) {
@@ -62,6 +76,12 @@ export function loadMe(sessionId: string) {
               tenant: true,
               role: { include: { permissions: { include: { permission: true } } } },
             },
+            orderBy: { createdAt: 'asc' },
+          },
+          portalAccounts: {
+            where: { status: 'ACTIVE', tenant: { status: 'ACTIVE' } },
+            // The customer's name is read separately, inside its company (RLS).
+            include: { tenant: { select: { id: true, name: true } } },
             orderBy: { createdAt: 'asc' },
           },
         },
@@ -106,6 +126,20 @@ export async function consumeUserToken(
     data: { usedAt: new Date() },
   });
   return count === 1 ? row : null; // lost a race with another request using the same link
+}
+
+export function findPortalAccountByToken(token: string) {
+  return prisma.portalAccount.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { tenant: true },
+  });
+}
+
+/** A customer's name, read inside its company (customers are under RLS). */
+export function customerName(tenantId: string, customerId: string) {
+  return withTenant(tenantId, (tx) =>
+    tx.customer.findUnique({ where: { id: customerId }, select: { id: true, name: true } }),
+  );
 }
 
 export function findInvitationByToken(token: string) {

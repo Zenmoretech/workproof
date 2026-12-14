@@ -20,6 +20,18 @@ export interface AuthContext {
   customerId: string | null;
 }
 
+/** A signed-in customer in the customer portal. Set by portalContext. */
+export interface PortalContext {
+  userId: string;
+  sessionId: string;
+  tenantId: string;
+  /** The only customer whose records this caller may see. */
+  customerId: string;
+  portalAccountId: string;
+  /** The person's name, recorded on their decisions. */
+  name: string;
+}
+
 export interface SessionContext {
   id: string;
   userId: string;
@@ -42,6 +54,8 @@ declare global {
       rawBody?: Buffer;
       id: string;
       auth?: AuthContext;
+      /** A signed-in customer (portal routes only). */
+      portal?: PortalContext;
       /** The signed-in user's session, set by authenticate(). */
       session?: SessionContext;
       valid?: { body?: unknown; query?: unknown; params?: unknown };

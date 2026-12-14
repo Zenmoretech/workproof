@@ -127,6 +127,11 @@ export function PeoplePanel({
                     {' '}
                     · {s.branch?.name ?? t('allBranches')} · {t('workload', { jobs: s.jobs })}
                   </span>
+                  {s.skills && s.skills.length > 0 && (
+                    <span className="block text-xs text-muted-foreground">
+                      {s.skills.join(' · ')}
+                    </span>
+                  )}
                 </span>
               </label>
             ))}

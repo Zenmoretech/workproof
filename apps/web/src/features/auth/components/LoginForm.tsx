@@ -13,10 +13,15 @@ import { useApiForm } from '../use-api-form';
 
 interface MeLike {
   membership: { role: { key: string } } | null;
+  portal?: { customerId: string } | null;
 }
 
 /** Where to go after sign-in: the page they asked for, else their home. */
 export function afterSignIn(me: MeLike, next: string | null) {
+  // Customers only have the portal, wherever the link pointed.
+  if (!me.membership && me.portal) {
+    return next && next.startsWith('/portal') ? next : '/portal';
+  }
   if (next && next.startsWith('/') && !next.startsWith('//')) return next;
   return me.membership?.role.key === 'field_staff' ? '/staff' : '/app/overview';
 }

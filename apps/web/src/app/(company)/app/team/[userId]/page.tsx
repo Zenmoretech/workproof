@@ -8,6 +8,7 @@ import { MemberEditor } from '@/features/team/components/MemberEditor';
 import { MemberStatusBadge } from '@/features/team/components/MemberStatusBadge';
 import { RoleName } from '@/features/team/components/RoleName';
 import type { Member, Role } from '@/features/team/types';
+import { TimeOffPanel, type TimeOff } from '@/features/portal/components/CompanyPortalParts';
 import { canOpenFullLog } from '@/lib/viewer';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
@@ -21,9 +22,12 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ use
   const { userId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(userId)) notFound();
 
-  const [member, events] = await Promise.all([
+  const [member, events, timeOff] = await Promise.all([
     serverGet<Member>(`/users/${userId}`),
     serverGet<ActivityEvent[]>(`/users/${userId}/activity?limit=15`),
+    serverGet<TimeOff[]>(
+      `/scheduling/time-off?userId=${userId}&from=${new Date().toISOString().slice(0, 10)}`,
+    ),
   ]);
   if (!member) notFound();
 
@@ -69,6 +73,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ use
             </div>
           )}
         </dl>
+        {timeOff && <TimeOffPanel userId={member.id} entries={timeOff} canEdit={canEdit} />}
         {canEdit && (
           <MemberEditor
             member={member}

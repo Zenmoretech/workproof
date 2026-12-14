@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 export default async function LoginPage() {
   // Already signed in: go straight to the app.
   const me = await getMe().catch(() => null);
-  if (me?.activeTenant) redirect(homeFor(me));
+  if (me?.activeTenant || me?.portal) redirect(homeFor(me));
 
   const t = await getTranslations('auth.login');
   return (

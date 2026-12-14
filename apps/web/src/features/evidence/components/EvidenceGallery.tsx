@@ -128,6 +128,23 @@ export function EvidenceGallery({
                   source: t(`source.${e.deviceReported.source}`),
                 })}
               </p>
+              {e.deviceReported.location && (
+                <p className="text-xs text-muted-foreground" data-testid="device-location">
+                  {t('deviceLocation', {
+                    lat: e.deviceReported.location.latitude.toFixed(5),
+                    lng: e.deviceReported.location.longitude.toFixed(5),
+                    accuracy: e.deviceReported.location.accuracyM ?? '?',
+                  })}{' '}
+                  <a
+                    href={`https://www.openstreetmap.org/?mlat=${e.deviceReported.location.latitude}&mlon=${e.deviceReported.location.longitude}#map=17/${e.deviceReported.location.latitude}/${e.deviceReported.location.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {t('openMap')}
+                  </a>
+                </p>
+              )}
               {e.deletionRequest && (
                 <Alert
                   tone="warning"

@@ -50,6 +50,11 @@ export function MemberEditor({ member, roles, branches, canAssignRole, isSelf }:
       jobTitle: text('jobTitle'),
       employmentType: text('employmentType'),
     };
+    const skills = String(f.get('skills') ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (skills.join('|') !== (member.skills ?? []).join('|')) next.skills = skills;
     if (canAssignRole && !isSelf) next.roleId = f.get('roleId');
     if (sensitive) {
       next.phone = text('phone');
@@ -147,6 +152,19 @@ export function MemberEditor({ member, roles, branches, canAssignRole, isSelf }:
               </Select>
             )}
           </Field>
+          <div className="sm:col-span-2">
+            <Field label={t('skills')} hint={t('skillsHint')} error={fieldErrors.skills}>
+              {(a) => (
+                <Input
+                  id={a.id}
+                  name="skills"
+                  defaultValue={(member.skills ?? []).join(', ')}
+                  placeholder={t('skillsPlaceholder')}
+                  aria-describedby={a.describedBy}
+                />
+              )}
+            </Field>
+          </div>
           {sensitive && (
             <>
               <Field label={t('phone')} hint={t('privateHint')} error={fieldErrors.phone}>

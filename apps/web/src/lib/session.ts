@@ -29,6 +29,13 @@ export interface Me {
     permissions: string[];
   } | null;
   memberships: { tenantId: string; tenantName: string; roleName: string }[];
+  /** Set when the user is signed in as a customer of the open company (customer portal). */
+  portal: {
+    tenantId: string;
+    companyName: string;
+    customerId: string;
+    customerName: string;
+  } | null;
 }
 
 /** The signed-in user for this request, or null. Fetched once per request. */
@@ -36,6 +43,7 @@ export const getMe = cache(() => serverGet<Me>('/auth/me'));
 
 /** Where a signed-in user starts: field staff go to the staff app. */
 export function homeFor(me: Me): string {
+  if (me.portal) return '/portal';
   if (!me.activeTenant) return '/login';
   return me.membership?.role.key === 'field_staff' ? '/staff' : '/app/overview';
 }

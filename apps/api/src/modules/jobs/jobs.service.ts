@@ -12,6 +12,7 @@ import {
   type UpdateTaskInput,
 } from '@workproof/shared';
 import { assertOneUpdated, assertVersion } from '../../common/concurrency';
+import { assertCanAddJob } from '../../common/plan-limits';
 import { AppError } from '../../common/errors/app-error';
 import { recordActivity } from '../../common/events/activity';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
@@ -104,7 +105,7 @@ function reviewersOf(tx: TenantTx, tenantId: string, branchId: string | null) {
 }
 
 /** Checks the people can take this job: active, able to start jobs, and in its branch. */
-async function assertAssignable(
+export async function assertAssignable(
   tenantId: string,
   userIds: readonly string[],
   branchId: string | null,
@@ -191,8 +192,53 @@ async function assertProjectFor(tx: TenantTx, projectId: string, customerId: str
   }
 }
 
+/**
+ * Copy a job (spec §6.4 "job duplication"): a new draft with the same customer,
+ * site, type, project, instructions, tasks, checklist and rules, but no date and
+ * no people, since those differ for each visit. It goes through create(), so
+ * every rule and the audit trail apply as for any new job.
+ */
+export async function duplicate(ctx: Ctx, id: string) {
+  const { auth } = ctx;
+  const source = await withTenant(auth.tenantId, async (tx) => {
+    const job = await loadJob(tx, auth, id);
+    const project = job.projectId
+      ? await tx.project.findUnique({ where: { id: job.projectId } })
+      : null;
+    const checklist = job.checklistTemplateId
+      ? await tx.checklistTemplate.findUnique({ where: { id: job.checklistTemplateId } })
+      : null;
+    return {
+      job,
+      projectOpen: !!project && project.status !== 'COMPLETED' && project.status !== 'CANCELLED',
+      checklistActive: !!checklist?.active,
+    };
+  });
+  const { job } = source;
+  return create(ctx, {
+    customerId: job.customerId,
+    siteId: job.siteId,
+    jobTypeId: job.jobTypeId,
+    branchId: job.branchId,
+    projectId: source.projectOpen ? job.projectId : null,
+    title: job.title,
+    description: job.description,
+    instructions: job.instructions,
+    materials: job.materials,
+    priority: job.priority,
+    estimatedMinutes: job.estimatedMinutes,
+    billable: job.billable,
+    approvalPolicy: job.approvalPolicy,
+    // An older checklist version that is no longer in use: the job type's current one applies.
+    ...(source.checklistActive ? { checklistTemplateId: job.checklistTemplateId } : {}),
+    requiredEvidence: job.requiredEvidence as CreateJobInput['requiredEvidence'],
+    tasks: job.tasks.map((t) => t.title).slice(0, 50),
+  });
+}
+
 export async function create(ctx: Ctx, input: CreateJobInput) {
   const { auth } = ctx;
+  await assertCanAddJob(auth.tenantId);
   if (input.assigneeIds?.length && !auth.permissions.has('job.assign')) throw AppError.forbidden();
   const timeZone = await timeZoneOf(auth.tenantId);
 

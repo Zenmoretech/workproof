@@ -10,6 +10,7 @@ export function toCompanyDto(t: Tenant) {
     baseCurrency: t.baseCurrency.trim(),
     defaultLanguage: t.defaultLanguage,
     businessCategory: t.businessCategory,
+    locationRetentionDays: t.locationRetentionDays,
     status: t.status,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),

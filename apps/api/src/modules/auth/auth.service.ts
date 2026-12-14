@@ -252,11 +252,23 @@ export async function verifyMfaLogin(userId: string, code: string) {
 }
 
 export async function me(sessionId: string) {
-  return repo.loadMe(sessionId);
+  const row = await repo.loadMe(sessionId);
+  // A customer of the open company (no membership there): name the customer too.
+  const member = row.user.memberships.some((m) => m.tenantId === row.activeTenantId);
+  const account = member
+    ? null
+    : row.user.portalAccounts.find((p) => p.tenantId === row.activeTenantId);
+  const portalCustomer = account
+    ? await repo.customerName(account.tenantId, account.customerId)
+    : null;
+  return { ...row, portalCustomer };
 }
 
 export async function switchTenant(sessionId: string, userId: string, tenantId: string) {
-  if (!(await repo.activeMembership(userId, tenantId))) throw AppError.notFound('Company');
+  const allowed =
+    (await repo.activeMembership(userId, tenantId)) ??
+    (await repo.activePortalAccount(userId, tenantId));
+  if (!allowed) throw AppError.notFound('Company');
   await prisma.session.update({ where: { id: sessionId }, data: { activeTenantId: tenantId } });
 }
 
@@ -468,4 +480,79 @@ export async function acceptInvitation(input: AcceptInvitationInput, ctx: Ctx) {
   });
 
   return { userId, tenantId: inv.tenantId, mfaPending: user.mfaEnabledAt !== null };
+}
+
+// ---------------------------------------------------------------------------
+// Customer portal invitations (F11): a customer contact accepts the emailed link,
+// creating an account (or proving an existing one) linked to that one customer.
+// ---------------------------------------------------------------------------
+
+async function usablePortalInvite(token: string) {
+  const acc = await repo.findPortalAccountByToken(token);
+  if (
+    !acc ||
+    acc.status !== 'INVITED' ||
+    !acc.tokenExpiresAt ||
+    acc.tokenExpiresAt <= new Date() ||
+    acc.tenant.status !== 'ACTIVE'
+  ) {
+    throw new AppError('NOT_FOUND', 'This invitation is invalid or has expired.');
+  }
+  return acc;
+}
+
+export async function lookupPortalInvitation(token: string) {
+  const acc = await usablePortalInvite(token);
+  const existing = await repo.findUserByEmail(acc.email);
+  return {
+    email: acc.email,
+    companyName: acc.tenant.name,
+    customerName: (await repo.customerName(acc.tenantId, acc.customerId))?.name ?? '',
+    existingAccount: existing !== null,
+  };
+}
+
+export async function acceptPortalInvitation(input: AcceptInvitationInput, ctx: Ctx) {
+  const acc = await usablePortalInvite(input.token);
+  let user = await repo.findUserByEmail(acc.email);
+
+  if (user) {
+    if (!(await verifyPassword(user.passwordHash, input.password))) throw BAD_LOGIN();
+    if (user.status !== 'ACTIVE') {
+      throw new AppError('FORBIDDEN', 'This account is not active. Contact the company.');
+    }
+  } else {
+    await assertPasswordOk(input.password, acc.email);
+    user = await prisma.user.create({
+      data: {
+        email: acc.email,
+        name: input.name || acc.name,
+        passwordHash: await hashPassword(input.password),
+        // The link reached this inbox, so the address is confirmed.
+        emailVerifiedAt: new Date(),
+      },
+    });
+    await recordLegalAcceptance(user.id, ctx.ip);
+  }
+
+  const userId = user.id;
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.portalAccount.updateMany({
+      where: { id: acc.id, status: 'INVITED', tokenHash: acc.tokenHash },
+      data: { status: 'ACTIVE', userId, acceptedAt: new Date(), tokenHash: null },
+    });
+    if (claimed.count !== 1) throw new AppError('CONFLICT', 'This invitation was already used.');
+    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${acc.tenantId}, true)`;
+    await recordActivity(tx, {
+      tenantId: acc.tenantId,
+      actorId: userId,
+      entityType: 'customer',
+      entityId: acc.customerId,
+      action: 'portal.joined',
+      after: { portalAccountId: acc.id },
+      requestId: ctx.requestId,
+    });
+  });
+
+  return { userId, tenantId: acc.tenantId, mfaPending: user.mfaEnabledAt !== null };
 }

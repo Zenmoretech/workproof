@@ -31,7 +31,9 @@ export function useApiForm() {
           Object.fromEntries(Object.entries(fields).map(([f, i]) => [f, issueText(i)])),
         );
         if (Object.keys(fields).length === 0 || err.code !== 'VALIDATION_ERROR') {
-          setFormError(err.message);
+          // Plan limits (spec F16) come with a reason code the page can say in the person's language.
+          const plan = fields.plan;
+          setFormError(plan && t.has(plan) ? t(plan) : err.message);
         }
       } else {
         setFormError(t('generic'));

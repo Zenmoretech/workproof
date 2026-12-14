@@ -4,8 +4,14 @@ import { expensesRouter } from './modules/expenses/expenses.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.routes';
 import { adminRouter, aiRouter } from './modules/platform/platform.routes';
+import {
+  customerRequestsRouter,
+  portalInvitationsRouter,
+  portalRouter,
+} from './modules/portal/portal.routes';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { quotesRouter } from './modules/quotes/quotes.routes';
+import { recurringRouter } from './modules/recurring/recurring.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { activityRouter } from './modules/audit/audit.routes';
 import { authRouter } from './modules/auth/auth.routes';
@@ -14,6 +20,7 @@ import { evidenceLibraryRouter } from './modules/evidence/library.routes';
 import { storageRouter } from './modules/evidence/storage.routes';
 import { jobsRouter } from './modules/jobs/jobs.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
+import { eventsRouter } from './modules/events/events';
 import { schedulingRouter } from './modules/scheduling/scheduling.routes';
 import { timeRouter } from './modules/time/time.routes';
 import { branchesRouter } from './modules/branches/branches.routes';
@@ -47,6 +54,8 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/storage': storageRouter,
   '/evidence': evidenceLibraryRouter,
   '/projects': projectsRouter,
+  '/recurring-jobs': recurringRouter,
+  '/events': eventsRouter,
   '/time': timeRouter,
   '/approvals': approvalsRouter,
   '/quotes': quotesRouter,
@@ -57,6 +66,9 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/integrations': integrationsRouter,
   '/ai': aiRouter,
   '/admin': adminRouter,
+  '/portal': portalRouter,
+  '/portal-invitations': portalInvitationsRouter,
+  '/customer-requests': customerRequestsRouter,
 };
 
 export const apiRouter = Router();

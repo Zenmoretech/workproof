@@ -52,6 +52,11 @@ const envSchema = z.object({
    */
   CLAMAV_HOST: z.string().optional(),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65_535).default(3310),
+  /**
+   * Bearer token for GET /metrics (Prometheus text: request counts and timings,
+   * spec §20). Unset: the endpoint does not exist.
+   */
+  METRICS_TOKEN: z.string().min(16).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 

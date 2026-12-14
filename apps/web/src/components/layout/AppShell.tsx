@@ -47,18 +47,24 @@ export async function AppShell({ surface, children }: { surface: Surface; childr
           <div className="flex-1">
             <SideNav surface={surface} access={access} />
           </div>
-          {me?.activeTenant && (
+          {(me?.activeTenant ?? me?.portal) && (
             // Which company this is, always in view: people can belong to several.
             <div className="m-3 flex items-center gap-3 rounded-xl bg-ink-raised p-3">
               <span
                 aria-hidden
                 className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-accent/15 text-sm font-bold text-ink-accent"
               >
-                {initials(me.activeTenant.name)}
+                {initials(me.activeTenant?.name ?? me.portal!.companyName)}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{me.activeTenant.name}</span>
-                <span className="block truncate text-xs text-ink-muted">{me.user.name}</span>
+                <span className="block truncate text-sm font-semibold">
+                  {me.activeTenant?.name ?? me.portal!.companyName}
+                </span>
+                <span className="block truncate text-xs text-ink-muted">
+                  {me.portal && !me.activeTenant
+                    ? `${me.user.name} · ${me.portal.customerName}`
+                    : me.user.name}
+                </span>
               </span>
             </div>
           )}

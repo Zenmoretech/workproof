@@ -39,26 +39,28 @@ enum RecordStatus {
 }
 
 model Tenant {
-  id               String       @id @default(uuid()) @db.Uuid
-  name             String
-  slug             String       @unique
-  countryCode      String       @map("country_code") @db.Char(2)
-  timezone         String       @default("UTC")
-  baseCurrency     String       @map("base_currency") @db.Char(3)
+  id                    String       @id @default(uuid()) @db.Uuid
+  name                  String
+  slug                  String       @unique
+  countryCode           String       @map("country_code") @db.Char(2)
+  timezone              String       @default("UTC")
+  baseCurrency          String       @map("base_currency") @db.Char(3)
   /// UI language for new members and customer messages ("en", "ta").
-  defaultLanguage  String       @default("en") @map("default_language")
+  defaultLanguage       String       @default("en") @map("default_language")
   /// e.g. "cleaning", "maintenance", "construction" (spec §6.1).
-  businessCategory String?      @map("business_category")
-  status           TenantStatus @default(ACTIVE)
+  businessCategory      String?      @map("business_category")
+  status                TenantStatus @default(ACTIVE)
   /// Last job number handed out; the next job gets this + 1 (J-1001 first).
-  jobSequence      Int          @default(1000) @map("job_sequence")
-  quoteSequence    Int          @default(1000) @map("quote_sequence")
-  invoiceSequence  Int          @default(1000) @map("invoice_sequence")
-  projectSequence  Int          @default(1000) @map("project_sequence")
+  jobSequence           Int          @default(1000) @map("job_sequence")
+  quoteSequence         Int          @default(1000) @map("quote_sequence")
+  invoiceSequence       Int          @default(1000) @map("invoice_sequence")
+  projectSequence       Int          @default(1000) @map("project_sequence")
+  /// Days to keep precise evidence locations before they are removed (spec §8).
+  locationRetentionDays Int          @default(90) @map("location_retention_days")
   /// Why the company was suspended, by platform staff (F16).
-  statusReason     String?      @map("status_reason")
-  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  statusReason          String?      @map("status_reason")
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   branches                Branch[]
   memberships             Membership[]
@@ -77,11 +79,15 @@ model Tenant {
   invoices                Invoice[]
   expenses                Expense[]
   projects                Project[]
+  recurringJobs           RecurringJob[]
   integrations            Integration[]
   integrationEvents       IntegrationEvent[]
   aiRequests              AiRequest[]
   subscription            Subscription?
   supportAccess           SupportAccess[]
+  portalAccounts          PortalAccount[]
+  customerRequests        CustomerRequest[]
+  timeOff                 TimeOff[]
 
   @@map("tenants")
 }
@@ -108,6 +114,7 @@ model User {
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   memberships      Membership[]
+  portalAccounts   PortalAccount[]
   sessions         Session[]
   tokens           UserToken[]
   legalAcceptances LegalAcceptance[]
@@ -218,6 +225,8 @@ model Membership {
   /// Sensitive: shown only to people who may edit users (user.update).
   phone           String?
   employeeNumber  String?         @map("employee_number")
+  /// What this person can do (spec §6.5), e.g. "AC service", "Electrical". Shown on dispatch.
+  skills          String[]        @default([])
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -330,14 +339,17 @@ model Customer {
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  sites    CustomerSite[]
-  contacts CustomerContact[]
-  notes    CustomerNote[]
-  jobs     Job[]
-  quotes   Quote[]
-  invoices Invoice[]
-  projects Project[]
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sites          CustomerSite[]
+  contacts       CustomerContact[]
+  notes          CustomerNote[]
+  jobs           Job[]
+  quotes         Quote[]
+  invoices       Invoice[]
+  projects       Project[]
+  recurringJobs  RecurringJob[]
+  portalAccounts PortalAccount[]
+  requests       CustomerRequest[]
 
   @@index([tenantId, status, createdAt])
   @@index([tenantId, name])
@@ -360,8 +372,9 @@ model CustomerSite {
 
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  jobs     Job[]
-  projects Project[]
+  jobs          Job[]
+  projects      Project[]
+  recurringJobs RecurringJob[]
 
   @@index([tenantId, customerId])
   @@map("customer_sites")
@@ -502,27 +515,36 @@ enum JobPriority {
 /// A kind of job a company does ("Office clean", "AC service") with its defaults.
 /// One job engine for every industry: industries differ by their job types.
 model JobType {
-  id                     String         @id @default(uuid()) @db.Uuid
-  tenantId               String         @map("tenant_id") @db.Uuid
+  id                     String          @id @default(uuid()) @db.Uuid
+  tenantId               String          @map("tenant_id") @db.Uuid
   name                   String
   description            String?
-  defaultDurationMinutes Int?           @map("default_duration_minutes")
-  defaultPriority        JobPriority    @default(NORMAL) @map("default_priority")
-  billableDefault        Boolean        @default(true) @map("billable_default")
-  approvalPolicy         ApprovalPolicy @default(NONE) @map("approval_policy")
+  defaultDurationMinutes Int?            @map("default_duration_minutes")
+  defaultPriority        JobPriority     @default(NORMAL) @map("default_priority")
+  billableDefault        Boolean         @default(true) @map("billable_default")
+  approvalPolicy         ApprovalPolicy  @default(NONE) @map("approval_policy")
   /// The checklist family new jobs of this type use (its newest active version).
-  checklistFamilyId      String?        @map("checklist_family_id") @db.Uuid
+  checklistFamilyId      String?         @map("checklist_family_id") @db.Uuid
   /// [{ type: "photo" | "video" | "document", minimumCount, visibility }]
-  requiredEvidence       Json           @default("[]") @map("required_evidence")
-  status                 RecordStatus   @default(ACTIVE)
-  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requiredEvidence       Json            @default("[]") @map("required_evidence")
+  /// Whether evidence for this job type records where it was taken (off unless chosen).
+  locationCapture        LocationCapture @default(OFF) @map("location_capture")
+  status                 RecordStatus    @default(ACTIVE)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  jobs   Job[]
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobs          Job[]
+  recurringJobs RecurringJob[]
 
   @@unique([tenantId, name])
   @@map("job_types")
+}
+
+enum LocationCapture {
+  OFF
+  OPTIONAL
+  REQUIRED
 }
 
 enum ChecklistResponseType {
@@ -609,6 +631,8 @@ model Job {
   jobTypeId           String?        @map("job_type_id") @db.Uuid
   /// The project this job belongs to (construction, multi-visit work).
   projectId           String?        @map("project_id") @db.Uuid
+  /// The service plan that created this visit, if any (Release 1.1 recurring jobs).
+  recurringJobId      String?        @map("recurring_job_id") @db.Uuid
   title               String
   description         String?
   /// What staff must know on site: gate codes, hazards, who to ask for.
@@ -646,6 +670,7 @@ model Job {
   jobType     JobType?               @relation(fields: [jobTypeId], references: [id], onDelete: SetNull)
   branch      Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
   project     Project?               @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  recurring   RecurringJob?          @relation(fields: [recurringJobId], references: [id], onDelete: SetNull)
   checklist   ChecklistTemplate?     @relation(fields: [checklistTemplateId], references: [id], onDelete: Restrict)
   assignments JobAssignment[]
   tasks       JobTask[]
@@ -661,6 +686,7 @@ model Job {
   @@index([tenantId, scheduledStart])
   @@index([tenantId, customerId])
   @@index([projectId])
+  @@index([recurringJobId])
   @@map("jobs")
 }
 
@@ -850,6 +876,11 @@ model EvidenceFile {
   /// Untrusted: the time the device says the photo was taken.
   clientCapturedAt    DateTime?          @map("client_captured_at") @db.Timestamptz(6)
   captureSource       CaptureSource      @default(UNKNOWN) @map("capture_source")
+  /// Device-reported location, only when the job type asks and the person agrees (spec §8).
+  latitude            Decimal?           @db.Decimal(9, 6)
+  longitude           Decimal?           @db.Decimal(9, 6)
+  /// The device's own accuracy estimate, in metres.
+  locationAccuracyM   Int?               @map("location_accuracy_m")
   visibility          EvidenceVisibility @default(INTERNAL)
   evidenceType        EvidenceType       @default(OTHER) @map("evidence_type")
   caption             String?
@@ -1411,4 +1442,155 @@ model PlatformAuditEvent {
   @@index([occurredAt])
   @@index([tenantId, occurredAt])
   @@map("platform_audit_events")
+}
+
+// ---------------------------------------------------------------------------
+// Recurring jobs and service plans (spec §4 Release 1.1)
+// ---------------------------------------------------------------------------
+
+enum RecurrenceFrequency {
+  WEEKLY
+  MONTHLY
+}
+
+/// A service plan: a visit that repeats (every N weeks on chosen days, or every N
+/// months on a day). Jobs are created ahead of time from it, then live on their own.
+model RecurringJob {
+  id              String              @id @default(uuid()) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  customerId      String              @map("customer_id") @db.Uuid
+  siteId          String?             @map("site_id") @db.Uuid
+  jobTypeId       String?             @map("job_type_id") @db.Uuid
+  title           String
+  instructions    String?
+  priority        JobPriority         @default(NORMAL)
+  /// Task titles copied into each visit.
+  tasks           String[]            @default([])
+  /// People assigned to each visit.
+  assigneeIds     String[]            @default([]) @map("assignee_ids") @db.Uuid
+  frequency       RecurrenceFrequency
+  /// Every N weeks or months.
+  interval        Int                 @default(1)
+  /// WEEKLY: days of the week, 1 = Monday … 7 = Sunday.
+  weekdays        Int[]               @default([])
+  /// MONTHLY: day of the month (1–28 so every month has it).
+  dayOfMonth      Int?                @map("day_of_month")
+  /// Local start time "HH:MM" in the company's time zone.
+  startTime       String              @map("start_time")
+  durationMinutes Int                 @map("duration_minutes")
+  startsOn        DateTime            @map("starts_on") @db.Date
+  endsOn          DateTime?           @map("ends_on") @db.Date
+  active          Boolean             @default(true)
+  /// Visits exist up to this day; the sweep continues from here.
+  generatedUntil  DateTime?           @map("generated_until") @db.Date
+  createdBy       String?             @map("created_by") @db.Uuid
+  version         Int                 @default(1)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  site     CustomerSite? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  jobType  JobType?      @relation(fields: [jobTypeId], references: [id], onDelete: SetNull)
+  jobs     Job[]
+
+  @@index([tenantId, active])
+  @@map("recurring_jobs")
+}
+
+enum PortalAccountStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+/// A customer contact who may sign in to the customer portal (spec §5, F11).
+/// Linked to one customer of one company; sees only that customer's records.
+/// Not under RLS (like memberships): looked up before a company is known, and
+/// every query names the company explicitly.
+model PortalAccount {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  customerId     String              @map("customer_id") @db.Uuid
+  email          String
+  name           String
+  /// Set when the invitation is accepted.
+  userId         String?             @map("user_id") @db.Uuid
+  status         PortalAccountStatus @default(INVITED)
+  /// SHA-256 of the invitation token; cleared once used or disabled.
+  tokenHash      String?             @unique @map("token_hash")
+  tokenExpiresAt DateTime?           @map("token_expires_at") @db.Timestamptz(6)
+  invitedBy      String?             @map("invited_by") @db.Uuid
+  lastSentAt     DateTime            @default(now()) @map("last_sent_at") @db.Timestamptz(6)
+  acceptedAt     DateTime?           @map("accepted_at") @db.Timestamptz(6)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  user     User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  requests CustomerRequest[]
+
+  @@unique([tenantId, email])
+  @@index([userId])
+  @@index([tenantId, customerId])
+  @@map("portal_accounts")
+}
+
+enum CustomerRequestKind {
+  SERVICE
+  SUPPORT
+}
+
+enum CustomerRequestStatus {
+  OPEN
+  CLOSED
+  DECLINED
+}
+
+/// A service request or support message a customer sends from the portal.
+model CustomerRequest {
+  id              String                @id @default(uuid()) @db.Uuid
+  tenantId        String                @map("tenant_id") @db.Uuid
+  customerId      String                @map("customer_id") @db.Uuid
+  portalAccountId String?               @map("portal_account_id") @db.Uuid
+  kind            CustomerRequestKind
+  subject         String
+  details         String
+  siteId          String?               @map("site_id") @db.Uuid
+  preferredDate   DateTime?             @map("preferred_date") @db.Date
+  status          CustomerRequestStatus @default(OPEN)
+  /// The company's reply, shown to the customer.
+  response        String?
+  respondedBy     String?               @map("responded_by") @db.Uuid
+  respondedAt     DateTime?             @map("responded_at") @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  portalAccount PortalAccount? @relation(fields: [portalAccountId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, customerId])
+  @@map("customer_requests")
+}
+
+/// Leave or other time a member is not available for work (spec §6.5).
+model TimeOff {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// Whole days, inclusive.
+  startsOn  DateTime @map("starts_on") @db.Date
+  endsOn    DateTime @map("ends_on") @db.Date
+  reason    String?
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId, startsOn])
+  @@index([tenantId, startsOn, endsOn])
+  @@map("time_off")
 }

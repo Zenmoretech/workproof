@@ -3,7 +3,12 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
-import { APPROVAL_POLICIES, CHECKLIST_RESPONSE_TYPES, JOB_PRIORITIES } from '@workproof/shared';
+import {
+  APPROVAL_POLICIES,
+  CHECKLIST_RESPONSE_TYPES,
+  JOB_PRIORITIES,
+  LOCATION_CAPTURE,
+} from '@workproof/shared';
 import { Alert } from '@/components/shared/Alert';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
@@ -67,6 +72,7 @@ export function JobTypesManager({
       billableDefault: f.get('billable') === 'on',
       approvalPolicy: f.get('approvalPolicy'),
       checklistTemplateId: text('checklist'),
+      locationCapture: f.get('locationCapture') ?? 'OFF',
       requiredEvidence:
         photos > 0
           ? [
@@ -216,6 +222,27 @@ export function JobTypesManager({
                 className={control}
               />
             </div>
+            <div className="space-y-1">
+              <label htmlFor={`${id}-location`} className="text-sm font-medium">
+                {t('location')}
+              </label>
+              <select
+                id={`${id}-location`}
+                name="locationCapture"
+                defaultValue={current?.locationCapture ?? 'OFF'}
+                aria-describedby={`${id}-location-hint`}
+                className={control}
+              >
+                {LOCATION_CAPTURE.map((v) => (
+                  <option key={v} value={v}>
+                    {t(`locationOption.${v}`)}
+                  </option>
+                ))}
+              </select>
+              <p id={`${id}-location-hint`} className="text-xs text-muted-foreground">
+                {t('locationHint')}
+              </p>
+            </div>
             <div className="space-y-2 pt-6">
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -280,6 +307,9 @@ export function JobTypesManager({
                   {x.checklist?.name ? ` · ${t('withChecklist', { name: x.checklist.name })}` : ''}
                   {x.defaultDurationMinutes
                     ? ` · ${tj('minutes', { count: x.defaultDurationMinutes })}`
+                    : ''}
+                  {x.locationCapture && x.locationCapture !== 'OFF'
+                    ? ` · ${t(`locationOption.${x.locationCapture}`)}`
                     : ''}
                 </p>
               </div>

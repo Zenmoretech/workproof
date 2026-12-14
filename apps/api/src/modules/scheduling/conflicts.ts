@@ -16,6 +16,15 @@ export interface ScheduleWarnings {
   overlaps: Overlap[];
   /** Starts or ends outside working hours, on a day off, or runs past midnight. */
   outsideHours: boolean;
+  /** People who have time off (leave) on those days. */
+  onLeave: Leave[];
+}
+
+export interface Leave {
+  userId: string;
+  startsOn: string;
+  endsOn: string;
+  reason: string | null;
 }
 
 const WEEKDAY: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
@@ -99,7 +108,28 @@ export async function findConflicts(
           },
           take: 50,
         });
+  // Time off is in whole local days: any overlap with the job's days counts.
+  const firstDay = local(input.start, input.timeZone).day;
+  const lastDay = local(new Date(input.end.getTime() - 60_000), input.timeZone).day;
+  const leave =
+    input.userIds.length === 0
+      ? []
+      : await tx.timeOff.findMany({
+          where: {
+            userId: { in: [...input.userIds] },
+            startsOn: { lte: new Date(`${lastDay}T00:00:00Z`) },
+            endsOn: { gte: new Date(`${firstDay}T00:00:00Z`) },
+          },
+          orderBy: { startsOn: 'asc' },
+          take: 50,
+        });
   return {
+    onLeave: leave.map((l) => ({
+      userId: l.userId,
+      startsOn: l.startsOn.toISOString().slice(0, 10),
+      endsOn: l.endsOn.toISOString().slice(0, 10),
+      reason: l.reason,
+    })),
     overlaps: clashes.map((a) => ({
       userId: a.userId,
       jobId: a.job.id,
@@ -112,7 +142,8 @@ export async function findConflicts(
   };
 }
 
-export const hasWarnings = (w: ScheduleWarnings) => w.overlaps.length > 0 || w.outsideHours;
+export const hasWarnings = (w: ScheduleWarnings) =>
+  w.overlaps.length > 0 || w.outsideHours || w.onLeave.length > 0;
 
 /**
  * Spec §6.5: warn, and let a manager go ahead with a reason. Without a reason the
@@ -122,13 +153,14 @@ export function assertNoUnexplainedConflicts(w: ScheduleWarnings, overrideReason
   if (!hasWarnings(w) || overrideReason) return;
   throw new AppError(
     'CONFLICT',
-    'This schedule clashes with other work or falls outside working hours. Give a reason to go ahead anyway.',
+    'This schedule clashes with other work, time off or working hours. Give a reason to go ahead anyway.',
     [
       ...w.overlaps.map((o) => ({
         field: 'userIds',
         issue: 'schedule_overlap',
         meta: { ...o },
       })),
+      ...w.onLeave.map((l) => ({ field: 'userIds', issue: 'on_leave', meta: { ...l } })),
       ...(w.outsideHours ? [{ field: 'scheduledStart', issue: 'outside_hours' }] : []),
     ],
   );

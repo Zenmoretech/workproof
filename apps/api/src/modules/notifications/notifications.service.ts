@@ -101,6 +101,16 @@ function emailFor(eventType: string, p: NotificationPayload, company: string) {
         subject: `Problem reported on ${job}`,
         text: `${p.actorName ?? 'A team member'} reported a problem on ${job}:\n\n${p.reason ?? ''}\n\nOpen the job: ${appLink}`,
       };
+    case 'customer.request_received':
+      return {
+        subject: `New request from ${p.actorName ?? 'a customer'}: ${p.title ?? ''}`,
+        text: `${p.actorName ?? 'A customer'} sent a request through the customer portal:
+
+${p.title ?? ''}
+${p.reason ?? ''}
+
+Open it: ${env.APP_URL}/app/requests`,
+      };
     default:
       return {
         subject: `Update on ${job || 'your work'}`,

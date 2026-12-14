@@ -18,14 +18,17 @@ interface Receipt {
 }
 
 /**
- * The customer's decision through a one-time link (spec §6.8): approve, say what
- * needs fixing, or ask a question. A receipt confirms exactly what was recorded.
+ * The customer's decision (spec §6.8): approve, say what needs fixing, or ask a
+ * question. Through a one-time link (token), or signed in to the customer portal
+ * (portalApprovalId), where the page reloads to show the recorded decision.
  */
 export function CustomerApproval({
   token,
+  portalApprovalId,
   requestVersion,
 }: {
-  token: string;
+  token?: string;
+  portalApprovalId?: string;
   requestVersion: number;
 }) {
   const t = useTranslations('approve');
@@ -69,6 +72,15 @@ export function CustomerApproval({
         setBusy(true);
         setError(null);
         try {
+          if (portalApprovalId) {
+            await api.post(`/portal/approvals/${portalApprovalId}/decision`, {
+              decision,
+              comment,
+              requestVersion,
+            });
+            window.location.reload();
+            return;
+          }
           setReceipt(
             await api.post<Receipt>(`/approvals/link/${token}/decision`, {
               decision,
@@ -121,7 +133,7 @@ export function CustomerApproval({
       <Button type="submit" disabled={busy} aria-busy={busy}>
         {t('send')}
       </Button>
-      <p className="text-xs text-muted-foreground">{t('oneTime')}</p>
+      {!portalApprovalId && <p className="text-xs text-muted-foreground">{t('oneTime')}</p>}
     </Form>
   );
 }

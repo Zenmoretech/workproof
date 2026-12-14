@@ -1,5 +1,7 @@
-import { Router } from 'express';
-import { ok } from '../../common/http/response';
+import { Router, type Request, type Response } from 'express';
+import { created, ok } from '../../common/http/response';
+import { requireModule } from '../../common/middleware/require-module';
+import * as portal from '../portal/portal.admin';
 import { history } from './customers.history';
 import { z } from 'zod';
 import {
@@ -12,6 +14,8 @@ import {
   updateCustomerSchema,
   timelineQuery,
   updateSiteSchema,
+  portalInviteSchema,
+  type PortalInviteInput,
 } from '@workproof/shared';
 import { authenticate, requireVerifiedEmail } from '../../common/middleware/authenticate';
 import { requirePermission } from '../../common/middleware/require-permission';
@@ -117,4 +121,55 @@ customersRouter.post(
   requireVerifiedEmail,
   validate({ params: id }),
   c.anonymize,
+);
+
+// Customer portal access (F11): who may sign in for this customer.
+const portalAccountParams = id.extend({ accountId: z.string().uuid() });
+const portalPlan = requireModule('portal');
+const pctx = (req: Request) => ({ auth: req.auth!, requestId: String(req.id) });
+customersRouter.get(
+  '/:id/portal-accounts',
+  read,
+  portalPlan,
+  validate({ params: id }),
+  async (req: Request, res: Response) =>
+    ok(req, res, await portal.listAccounts(req.auth!, (req.valid!.params as { id: string }).id)),
+);
+customersRouter.post(
+  '/:id/portal-accounts',
+  write,
+  portalPlan,
+  requireVerifiedEmail,
+  validate({ params: id, body: portalInviteSchema }),
+  async (req: Request, res: Response) =>
+    created(
+      req,
+      res,
+      await portal.invite(
+        pctx(req),
+        (req.valid!.params as { id: string }).id,
+        req.valid!.body as PortalInviteInput,
+      ),
+    ),
+);
+customersRouter.post(
+  '/:id/portal-accounts/:accountId/resend',
+  write,
+  portalPlan,
+  requireVerifiedEmail,
+  validate({ params: portalAccountParams }),
+  async (req: Request, res: Response) => {
+    const p = req.valid!.params as { id: string; accountId: string };
+    return ok(req, res, await portal.resend(pctx(req), p.id, p.accountId));
+  },
+);
+customersRouter.post(
+  '/:id/portal-accounts/:accountId/disable',
+  write,
+  portalPlan,
+  validate({ params: portalAccountParams }),
+  async (req: Request, res: Response) => {
+    const p = req.valid!.params as { id: string; accountId: string };
+    return ok(req, res, await portal.disable(pctx(req), p.id, p.accountId));
+  },
 );

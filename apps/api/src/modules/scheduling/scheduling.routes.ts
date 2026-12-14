@@ -4,9 +4,15 @@ import {
   ACTIVE_JOB_STATUSES,
   calendarQuery,
   scheduleCheckSchema,
+  timeOffListQuery,
+  timeOffSchema,
   type CalendarQuery,
+  type TimeOffInput,
 } from '@workproof/shared';
-import { ok } from '../../common/http/response';
+import { z } from 'zod';
+import { AppError } from '../../common/errors/app-error';
+import { recordActivity } from '../../common/events/activity';
+import { created, ok } from '../../common/http/response';
 import { authenticate } from '../../common/middleware/authenticate';
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
@@ -102,6 +108,7 @@ schedulingRouter.get(
         select: {
           userId: true,
           jobTitle: true,
+          skills: true,
           branch: { select: { id: true, name: true } },
           role: { select: { key: true, name: true } },
           user: { select: { name: true } },
@@ -109,10 +116,15 @@ schedulingRouter.get(
         orderBy: { user: { name: 'asc' } },
       }),
     );
+    // Skill filter (spec §6.5), case-insensitive.
+    const wanted = q.skill?.toLowerCase();
+    const lanes = wanted
+      ? members.filter((m) => m.skills.some((s) => s.toLowerCase() === wanted))
+      : members;
     const assignments = await withTenant(auth.tenantId, (tx) =>
       tx.jobAssignment.findMany({
         where: {
-          userId: { in: members.map((m) => m.userId) },
+          userId: { in: lanes.map((m) => m.userId) },
           assignmentStatus: { not: 'REMOVED' },
           job: {
             status: { in: [...ACTIVE_JOB_STATUSES] },
@@ -123,12 +135,13 @@ schedulingRouter.get(
         select: { userId: true, job: { select: { scheduledStart: true, scheduledEnd: true } } },
       }),
     );
-    const data = members.map((m) => {
+    const data = lanes.map((m) => {
       const mine = assignments.filter((a) => a.userId === m.userId);
       return {
         userId: m.userId,
         name: m.user.name,
         jobTitle: m.jobTitle,
+        skills: m.skills,
         role: m.role,
         branch: m.branch,
         jobs: mine.length,
@@ -169,5 +182,110 @@ schedulingRouter.post(
       }),
     );
     return ok(req, res, warnings);
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Time off (spec §6.5 availability): leave and other days a member cannot work.
+// Shown on the dispatch board and counted as a clash when scheduling.
+// ---------------------------------------------------------------------------
+
+const timeOffDto = (t: {
+  id: string;
+  userId: string;
+  startsOn: Date;
+  endsOn: Date;
+  reason: string | null;
+}) => ({
+  id: t.id,
+  userId: t.userId,
+  startsOn: t.startsOn.toISOString().slice(0, 10),
+  endsOn: t.endsOn.toISOString().slice(0, 10),
+  reason: t.reason,
+});
+
+/** GET /scheduling/time-off?from&to&userId: time off overlapping the window. */
+schedulingRouter.get(
+  '/time-off',
+  requirePermission('user.read', 'job.assign', 'job.read'),
+  validate({ query: timeOffListQuery }),
+  async (req: Request, res: Response) => {
+    const q = req.valid!.query as { from?: string; to?: string; userId?: string };
+    const auth = req.auth!;
+    const rows = await withTenant(auth.tenantId, (tx) =>
+      tx.timeOff.findMany({
+        where: {
+          ...(q.userId ? { userId: q.userId } : {}),
+          ...(q.to ? { startsOn: { lte: new Date(`${q.to}T00:00:00Z`) } } : {}),
+          ...(q.from ? { endsOn: { gte: new Date(`${q.from}T00:00:00Z`) } } : {}),
+        },
+        orderBy: { startsOn: 'asc' },
+        take: 500,
+      }),
+    );
+    return ok(req, res, rows.map(timeOffDto));
+  },
+);
+
+schedulingRouter.post(
+  '/time-off',
+  requirePermission('user.update'),
+  validate({ body: timeOffSchema }),
+  async (req: Request, res: Response) => {
+    const b = req.valid!.body as TimeOffInput;
+    const auth = req.auth!;
+    const member = await prisma.membership.findUnique({
+      where: { tenantId_userId: { tenantId: auth.tenantId, userId: b.userId } },
+      select: { id: true },
+    });
+    if (!member) throw AppError.notFound('Team member');
+    const row = await withTenant(auth.tenantId, async (tx) => {
+      const t = await tx.timeOff.create({
+        data: {
+          tenantId: auth.tenantId,
+          userId: b.userId,
+          startsOn: new Date(`${b.startsOn}T00:00:00Z`),
+          endsOn: new Date(`${b.endsOn}T00:00:00Z`),
+          reason: b.reason ?? null,
+          createdBy: auth.userId,
+        },
+      });
+      await recordActivity(tx, {
+        tenantId: auth.tenantId,
+        actorId: auth.userId,
+        entityType: 'user',
+        entityId: b.userId,
+        action: 'time_off.added',
+        after: { startsOn: b.startsOn, endsOn: b.endsOn },
+        requestId: String(req.id),
+      });
+      return t;
+    });
+    return created(req, res, timeOffDto(row));
+  },
+);
+
+schedulingRouter.delete(
+  '/time-off/:id',
+  requirePermission('user.update'),
+  validate({ params: z.object({ id: z.string().uuid() }) }),
+  async (req: Request, res: Response) => {
+    const auth = req.auth!;
+    const { id } = req.valid!.params as { id: string };
+    await withTenant(auth.tenantId, async (tx) => {
+      const t = await tx.timeOff.findUnique({ where: { id } });
+      if (!t) throw AppError.notFound('Time off');
+      await tx.timeOff.delete({ where: { id } });
+      await recordActivity(tx, {
+        tenantId: auth.tenantId,
+        actorId: auth.userId,
+        entityType: 'user',
+        entityId: t.userId,
+        action: 'time_off.removed',
+        before: { startsOn: timeOffDto(t).startsOn, endsOn: timeOffDto(t).endsOn },
+        requestId: String(req.id),
+      });
+    });
+    return ok(req, res, { deleted: true });
   },
 );
