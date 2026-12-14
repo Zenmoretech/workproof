@@ -232,7 +232,9 @@ function MoveDialog({
   const changingPerson =
     !m.job.assignees.some((a) => a.userId === m.userId) && m.job.assignees.length > 0;
   const needsReason =
-    changingPerson || (warnings && (warnings.overlaps.length > 0 || warnings.outsideHours));
+    changingPerson ||
+    (warnings &&
+      (warnings.overlaps.length > 0 || warnings.outsideHours || !!warnings.onLeave?.length));
 
   // Check the move whenever it changes, before anything is saved.
   useEffect(() => {
@@ -257,7 +259,9 @@ function MoveDialog({
     setBusy(true);
     setError(null);
     const text = reason.trim();
-    const hasWarnings = !!warnings && (warnings.overlaps.length > 0 || warnings.outsideHours);
+    const hasWarnings =
+      !!warnings &&
+      (warnings.overlaps.length > 0 || warnings.outsideHours || !!warnings.onLeave?.length);
     try {
       if (!m.job.assignees.some((a) => a.userId === m.userId) || m.job.assignees.length !== 1) {
         await api.post(`/jobs/${m.job.id}/assignments`, {

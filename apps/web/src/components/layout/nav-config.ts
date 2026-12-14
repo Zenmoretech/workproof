@@ -12,6 +12,7 @@ import {
   FolderKanban,
   Gauge,
   Home,
+  Inbox,
   Images,
   LayoutDashboard,
   LifeBuoy,
@@ -84,6 +85,13 @@ const C = {
     icon: Building2,
     permission: 'customer.read',
   },
+  customerRequests: {
+    href: '/app/requests',
+    labelKey: 'customerRequests',
+    icon: Inbox,
+    permission: 'customer.read',
+    module: 'portal',
+  },
   team: { href: '/app/team', labelKey: 'team', icon: Users, permission: 'user.read' },
   projects: {
     href: '/app/projects',
@@ -153,6 +161,7 @@ export const COMPANY_NAV: NavEntry[] = [
   C.calendar,
   C.dispatch,
   C.customers,
+  C.customerRequests,
   C.team,
   C.projects,
   C.servicePlans,
@@ -198,6 +207,7 @@ export const STAFF_NAV: NavItem[] = [
 // ---------------------------------------------------------------------------
 
 export const PORTAL_NAV: NavItem[] = [
+  { href: '/portal', labelKey: 'portalHome', icon: Home, exact: true },
   { href: '/portal/requests', labelKey: 'requests', icon: ListChecks },
   { href: '/portal/jobs', labelKey: 'myJobs', icon: Briefcase },
   { href: '/portal/approvals', labelKey: 'approvals', icon: CheckCircle2 },
@@ -252,7 +262,7 @@ export const SURFACES = {
     search: '/app/search',
   },
   staff: { side: null, mobile: STAFF_NAV, home: '/staff', search: null },
-  portal: { side: PORTAL_NAV, mobile: PORTAL_NAV.slice(0, 5), home: '/portal/jobs', search: null },
+  portal: { side: PORTAL_NAV, mobile: PORTAL_NAV.slice(0, 5), home: '/portal', search: null },
   admin: { side: ADMIN_NAV, mobile: ADMIN_NAV.slice(0, 5), home: '/admin', search: null },
 } as const satisfies Record<
   string,

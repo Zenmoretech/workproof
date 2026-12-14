@@ -16,6 +16,10 @@ import {
 import { CustomerStatusBadge } from '@/features/customers/components/CustomerStatusBadge';
 import type { ActivityEvent } from '@/features/activity/types';
 import type { Customer, Note } from '@/features/customers/types';
+import {
+  PortalAccessPanel,
+  type PortalAccount,
+} from '@/features/portal/components/CompanyPortalParts';
 import { canOpenFullLog } from '@/lib/viewer';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
@@ -33,12 +37,14 @@ export default async function CustomerPage({
   const { customerId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(customerId)) notFound();
 
-  const [customer, notes, events, history, locale] = await Promise.all([
+  const [customer, notes, events, history, locale, portalAccounts] = await Promise.all([
     serverGet<Customer>(`/customers/${customerId}`),
     serverGet<Note[]>(`/customers/${customerId}/notes`),
     serverGet<ActivityEvent[]>(`/customers/${customerId}/activity?limit=15`),
     serverGet<CustomerHistoryData>(`/customers/${customerId}/history`),
     getLocale(),
+    // Null when the plan has no customer portal: the panel then stays hidden.
+    serverGet<PortalAccount[]>(`/customers/${customerId}/portal-accounts`),
   ]);
   if (!customer) notFound();
 
@@ -64,6 +70,13 @@ export default async function CustomerPage({
         <ProfilePanel customer={customer} canEdit={canEdit} />
         <ContactsPanel customer={customer} canEdit={canEdit} />
         <SitesPanel customer={customer} canEdit={canEdit} />
+        {portalAccounts && (
+          <PortalAccessPanel
+            customerId={customer.id}
+            accounts={portalAccounts}
+            canEdit={canEdit && !customer.anonymized && me.user.emailVerified}
+          />
+        )}
         <NotesPanel
           customerId={customer.id}
           notes={notes ?? []}

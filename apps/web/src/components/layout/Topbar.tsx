@@ -70,7 +70,7 @@ export async function Topbar({ surface, access }: { surface: Surface; access: Ac
           <AccountMenu
             name={me.user.name}
             email={me.user.email}
-            company={me.activeTenant?.name ?? ''}
+            company={me.activeTenant?.name ?? me.portal?.companyName ?? ''}
           />
         )}
       </div>

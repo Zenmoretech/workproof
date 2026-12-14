@@ -16,23 +16,36 @@ import { afterSignIn } from './LoginForm';
 interface Invite {
   email: string;
   companyName: string;
-  roleName: string;
+  /** Team invitations. */
+  roleName?: string;
+  /** Customer-portal invitations. */
+  customerName?: string;
   existingAccount: boolean;
 }
 
-/** Join a company from an invitation link (created by an admin in F2). */
-export function AcceptInviteForm({ token }: { token: string }) {
+/**
+ * Join a company from an invitation link: as a team member (created by an admin
+ * in F2) or as a customer of the company, for the customer portal (F11).
+ */
+export function AcceptInviteForm({
+  token,
+  kind = 'team',
+}: {
+  token: string;
+  kind?: 'team' | 'portal';
+}) {
   const t = useTranslations('auth.invite');
+  const base = kind === 'portal' ? '/portal-invitations' : '/invitations';
   const router = useRouter();
   const { busy, formError, fieldErrors, run } = useApiForm();
   const [invite, setInvite] = useState<Invite | null | 'invalid'>(null);
 
   useEffect(() => {
     api
-      .post<Invite>('/invitations/lookup', { token })
+      .post<Invite>(`${base}/lookup`, { token })
       .then(setInvite)
       .catch(() => setInvite('invalid'));
-  }, [token]);
+  }, [token, base]);
 
   if (invite === null) return <LoadingState label={t('loading')} rows={2} />;
   if (invite === 'invalid') {
@@ -48,8 +61,9 @@ export function AcceptInviteForm({ token }: { token: string }) {
     const f = new FormData(e.currentTarget);
     void run(async () => {
       const result = await api.post<
-        { membership: { role: { key: string } } | null } | { mfaRequired: true }
-      >('/invitations/accept', {
+        | { membership: { role: { key: string } } | null; portal?: { customerId: string } | null }
+        | { mfaRequired: true }
+      >(`${base}/accept`, {
         token,
         name: f.get('name') ?? undefined,
         password: f.get('password'),
@@ -68,7 +82,17 @@ export function AcceptInviteForm({ token }: { token: string }) {
   return (
     <Form className="mt-6 space-y-4" onSubmit={onSubmit}>
       <p className="text-sm">
-        {t('summary', { company: invite.companyName, role: invite.roleName, email: invite.email })}
+        {kind === 'portal'
+          ? t('portalSummary', {
+              company: invite.companyName,
+              customer: invite.customerName ?? '',
+              email: invite.email,
+            })
+          : t('summary', {
+              company: invite.companyName,
+              role: invite.roleName ?? '',
+              email: invite.email,
+            })}
       </p>
       {formError && <Alert tone="error" title={formError} />}
       {isNew && (
@@ -128,7 +152,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
         <p className="text-sm text-destructive">{fieldErrors.acceptTerms}</p>
       )}
       <Button type="submit" className="w-full" disabled={busy} aria-busy={busy}>
-        {t('submit')}
+        {kind === 'portal' ? t('portalSubmit') : t('submit')}
       </Button>
     </Form>
   );

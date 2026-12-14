@@ -43,6 +43,7 @@ const PAGES = [
   '/app/projects',
   '/app/service-plans',
   '/app/service-plans?new',
+  '/app/requests',
   '/app/projects?new',
   '/app/evidence',
   '/staff',

@@ -46,7 +46,9 @@
     "finance": "Finance",
     "capture": "Capture",
     "myJobs": "My jobs",
-    "servicePlans": "Service plans"
+    "servicePlans": "Service plans",
+    "portalHome": "Home",
+    "customerRequests": "Customer requests"
   },
   "settings": {
     "title": "Settings",
@@ -133,7 +135,10 @@
       "terms": "I agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "submit": "Join company",
       "invalidTitle": "This invitation is not valid",
-      "invalidBody": "It may have expired, been cancelled or already been used. Ask the person who invited you to send a new one."
+      "invalidBody": "It may have expired, been cancelled or already been used. Ask the person who invited you to send a new one.",
+      "portalTitle": "Your customer portal",
+      "portalSummary": "{company} invited {email} to follow the work for {customer}: jobs, photos of finished work, approvals, quotes and invoices.",
+      "portalSubmit": "Open my portal"
     },
     "brand": {
       "eyebrow": "Work verification platform",
@@ -267,7 +272,13 @@
     "limit_users": "Your plan's limit on people is reached. Remove someone or move to a bigger plan to invite more.",
     "limit_jobs": "This month's new jobs on your plan are used up. Move to a bigger plan or wait for next month.",
     "limit_storage": "Your plan's storage is full. Move to a bigger plan to upload more.",
-    "location_required": "This kind of job records where photos are taken. Allow location and try again."
+    "location_required": "This kind of job records where photos are taken. Allow location and try again.",
+    "already_invited": "This email already has portal access.",
+    "is_member": "This person is on your team, so they cannot be invited as a customer.",
+    "end_before_start": "The end date must be on or after the start date.",
+    "date_invalid": "Enter a valid date.",
+    "not_found": "We could not find that. Choose again.",
+    "reason_required": "Please give a reason."
   },
   "categories": {
     "cleaning": "Cleaning",
@@ -444,7 +455,18 @@
       "skillsHint": "Separate with commas. Used to find the right person on the dispatch board.",
       "skillsPlaceholder": "e.g. Deep cleaning, Plumbing, AC repair"
     },
-    "inviteButton": "Invite people"
+    "inviteButton": "Invite people",
+    "timeOff": {
+      "title": "Time off",
+      "description": "Leave and other days this person cannot work. Scheduling them on these days shows a warning.",
+      "none": "No time off coming up.",
+      "from": "From",
+      "to": "To",
+      "reason": "Reason (optional)",
+      "add": "Add time off",
+      "remove": "Remove time off from {from} to {to}",
+      "error": "That did not work. Please try again."
+    }
   },
   "roles": {
     "create": "Create a custom role",
@@ -955,6 +977,19 @@
         "updated": "Changed the service plan",
         "paused": "Paused the service plan",
         "resumed": "Resumed the service plan"
+      },
+      "portal": {
+        "invited": "Invited a customer contact to the portal",
+        "joined": "Joined the customer portal",
+        "disabled": "Turned off a customer's portal access"
+      },
+      "request": {
+        "created": "Sent a request from the customer portal",
+        "updated": "Replied to a customer request"
+      },
+      "time_off": {
+        "added": "Added time off",
+        "removed": "Removed time off"
       }
     }
   },
@@ -1127,7 +1162,8 @@
       "title": "Check before saving",
       "overlap": "{name} already has {job} from {from} to {to}.",
       "outsideHours": "This is outside working hours (07:00–19:00, Monday to Saturday).",
-      "someone": "Someone"
+      "someone": "Someone",
+      "onLeave": "{name} has time off from {from} to {to}."
     },
     "form": {
       "pageTitle": "New job",
@@ -1485,6 +1521,9 @@
       },
       "integration": {
         "failed": "The {title} integration has a problem: {reason}"
+      },
+      "customer": {
+        "request_received": "{name} sent a request: {title}"
       }
     },
     "eventName": {
@@ -1505,6 +1544,9 @@
       },
       "integration": {
         "failed": "An integration stops working"
+      },
+      "customer": {
+        "request_received": "A customer sends a request from the portal"
       }
     }
   },
@@ -2165,5 +2207,150 @@
     "jobChanged": "This job was just changed by someone else.",
     "listChanged": "Jobs were just changed.",
     "show": "Show latest"
+  },
+  "customerRequests": {
+    "title": "Customer requests",
+    "description": "Service requests and questions your customers sent from their portal.",
+    "filter": "Show requests",
+    "emptyTitle": "Nothing here",
+    "emptyBody": "When a customer sends a request from their portal, it appears here and you are notified.",
+    "preferred": "Preferred day {day}",
+    "createJob": "Create a job for this customer",
+    "reply": "Reply to the customer (they see this and get an email)",
+    "statusLabel": "Status",
+    "save": "Save",
+    "status": {
+      "OPEN": "Open",
+      "CLOSED": "Done",
+      "DECLINED": "Declined"
+    },
+    "kind": {
+      "SERVICE": "Service request",
+      "SUPPORT": "Support"
+    }
+  },
+  "portal": {
+    "home": {
+      "title": "Welcome, {name}",
+      "description": "Your work with {company}, for {customer}.",
+      "newRequest": "Request a service",
+      "waitingApprovals": "Waiting for your approval",
+      "openJobs": "Jobs planned or in progress",
+      "unpaidInvoices": "Invoices to pay",
+      "openRequests": "Open requests"
+    },
+    "jobs": {
+      "title": "My jobs",
+      "description": "Every visit for you: when it is planned, what was done and the proof.",
+      "emptyTitle": "No jobs yet",
+      "emptyBody": "Jobs appear here once they are scheduled for you.",
+      "completedOn": "Finished {when}",
+      "notScheduled": "Not scheduled yet",
+      "back": "← All my jobs",
+      "scheduled": "Planned for",
+      "started": "Started",
+      "completed": "Finished",
+      "about": "About this job",
+      "tasks": "Tasks",
+      "taskDone": "done",
+      "taskOpen": "not done yet",
+      "approvals": "Approval requests",
+      "proof": "Photos and files"
+    },
+    "approvals": {
+      "title": "Approvals",
+      "description": "Check finished work and approve it, ask for a fix, or ask a question.",
+      "emptyTitle": "No approval requests",
+      "emptyBody": "When work needs your approval, it appears here and you get an email.",
+      "waiting": "Waiting for you",
+      "nothingWaiting": "Nothing is waiting for you.",
+      "history": "Earlier decisions",
+      "decidedOn": "Decided {when}",
+      "requestedOn": "Sent {when}",
+      "back": "← All approvals"
+    },
+    "documents": {
+      "title": "Documents",
+      "description": "Quotes for you to answer and the reports of finished jobs.",
+      "quotes": "Quotes",
+      "noQuotes": "No quotes yet",
+      "validUntil": "Valid until {day}",
+      "noExpiry": "No end date",
+      "lines": "Lines of {number}",
+      "item": "Item",
+      "qty": "Qty",
+      "amount": "Amount",
+      "yourNote": "Your note: {note}",
+      "reports": "Work reports",
+      "noReports": "Reports of finished jobs appear here.",
+      "note": "Note for the company (optional)",
+      "accept": "Accept quote",
+      "decline": "Decline",
+      "error": "That did not work. Please try again."
+    },
+    "invoices": {
+      "title": "Invoices",
+      "description": "What you were charged, what you have paid and what is still due.",
+      "emptyTitle": "No invoices yet",
+      "emptyBody": "Invoices appear here once they are sent to you.",
+      "due": "Due {day}",
+      "balance": "{amount} due",
+      "tax": "Tax",
+      "paid": "Paid"
+    },
+    "payments": {
+      "title": "Payments",
+      "description": "Payments recorded against your invoices.",
+      "emptyTitle": "No payments yet",
+      "emptyBody": "Payments appear here once the company records them.",
+      "reversal": "Payment reversed"
+    },
+    "requests": {
+      "title": "Requests",
+      "description": "Ask for a visit or extra work. The company replies here and by email.",
+      "yours": "Your requests",
+      "none": "Nothing sent yet.",
+      "preferred": "Preferred day {day}",
+      "reply": "Reply",
+      "status": {
+        "OPEN": "Open",
+        "CLOSED": "Done",
+        "DECLINED": "Declined"
+      }
+    },
+    "support": {
+      "title": "Support",
+      "description": "Questions or concerns for {company}. They reply here and by email.",
+      "yours": "Your messages"
+    },
+    "requestForm": {
+      "serviceTitle": "Request a service",
+      "supportTitle": "Send a message",
+      "subject": "Subject",
+      "details": "What do you need?",
+      "message": "Your message",
+      "site": "Site",
+      "anySite": "Not site specific",
+      "preferredDate": "Preferred day (optional)",
+      "send": "Send"
+    },
+    "access": {
+      "title": "Customer portal",
+      "description": "People who can sign in to see this customer's jobs, approvals, quotes and invoices.",
+      "invite": "Invite to portal",
+      "name": "Name",
+      "email": "Email",
+      "send": "Send invitation",
+      "cancel": "Cancel",
+      "none": "Nobody has portal access yet.",
+      "resend": "Send again",
+      "disable": "Turn off",
+      "error": "That did not work. Please try again.",
+      "status": {
+        "INVITED": "Invitation sent",
+        "ACTIVE": "Can sign in",
+        "DISABLED": "Turned off"
+      }
+    }
   }
 }

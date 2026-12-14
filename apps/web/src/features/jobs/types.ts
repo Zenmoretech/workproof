@@ -175,6 +175,8 @@ export interface ScheduleWarnings {
     scheduledEnd: string;
   }[];
   outsideHours: boolean;
+  /** People with time off on those days. Older responses may leave it out. */
+  onLeave?: { userId: string; startsOn: string; endsOn: string; reason: string | null }[];
 }
 
 export interface JobType {
