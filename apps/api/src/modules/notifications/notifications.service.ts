@@ -9,7 +9,7 @@ import {
   type NotificationPreferencesInput,
 } from '@workproof/shared';
 import { email as mailer } from '../../adapters/email/provider';
-import { push as pusher, type PushMessage } from '../../adapters/push/provider';
+import { isPushServiceUrl, push as pusher, type PushMessage } from '../../adapters/push/provider';
 import { AppError } from '../../common/errors/app-error';
 import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { logger } from '../../common/logger';
@@ -311,6 +311,11 @@ export async function subscribePush(
 ) {
   if (!pusher.enabled) {
     throw new AppError('CONFLICT', 'Phone alerts are not set up for this site yet.');
+  }
+  if (!isPushServiceUrl(input.endpoint)) {
+    throw new AppError('VALIDATION_ERROR', 'This browser’s push address is not accepted.', [
+      { field: 'endpoint', issue: 'not_a_push_service' },
+    ]);
   }
   const data = {
     userId: auth.userId,

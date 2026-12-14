@@ -1,6 +1,11 @@
-import { Router, type Request, type Response } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { connectIntegrationSchema, INTEGRATION_KEYS, type IntegrationKey } from '@workproof/shared';
+import {
+  connectIntegrationSchema,
+  integrationTestSchema,
+  INTEGRATION_KEYS,
+  type IntegrationKey,
+} from '@workproof/shared';
 import { ok } from '../../common/http/response';
 import { authenticate, requireVerifiedEmail } from '../../common/middleware/authenticate';
 import { rateLimit } from '../../common/middleware/rate-limit';
@@ -24,6 +29,8 @@ const hookLimit = rateLimit({ name: 'webhook', ...limit({ max: 600, windowMs: 60
 integrationsRouter.post(
   '/webhooks/:provider/:tenantId',
   hookLimit,
+  // PayHere posts a form; JSON providers are read by the app-wide parser.
+  express.urlencoded({ extended: false, limit: '100kb' }),
   validate({ params: provider.extend({ tenantId: z.string().uuid() }) }),
   async (req: Request, res: Response) => {
     const p = req.valid!.params as { provider: IntegrationKey; tenantId: string };
@@ -32,7 +39,10 @@ integrationsRouter.post(
       tenantId: p.tenantId,
       rawBody: req.rawBody,
       body: req.body,
-      signature: req.header('x-workproof-signature') ?? undefined,
+      signature:
+        (p.provider === 'stripe'
+          ? req.header('stripe-signature')
+          : req.header('x-workproof-signature')) ?? undefined,
       timestamp: req.header('x-workproof-timestamp') ?? undefined,
     });
     return ok(req, res, result);
@@ -70,4 +80,19 @@ integrationsRouter.post(
   validate({ params: provider }),
   async (req: Request, res: Response) =>
     ok(req, res, await service.disconnect(ctx(req), providerOf(req))),
+);
+integrationsRouter.post(
+  '/:provider/test',
+  manage,
+  validate({ params: provider, body: integrationTestSchema }),
+  async (req: Request, res: Response) =>
+    ok(
+      req,
+      res,
+      await service.tryConnection(
+        ctx(req),
+        providerOf(req),
+        (req.valid!.body as { to?: string }).to,
+      ),
+    ),
 );

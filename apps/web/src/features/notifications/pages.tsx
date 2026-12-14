@@ -3,6 +3,7 @@ import type { AppNotification } from '@/features/jobs/types';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
 import { PushAlerts } from './components/PushAlerts';
+import { CalendarFeed, type CalendarFeedState } from './components/CalendarFeed';
 import type { PushSettings } from './push';
 import {
   NotificationList,
@@ -26,9 +27,10 @@ export async function NotificationsPage({ jobBase }: { jobBase: string }) {
 /** "Which notifications do I get": the person's own settings. */
 export async function NotificationSettings() {
   const t = await getTranslations('notifications');
-  const [prefs, push] = await Promise.all([
+  const [prefs, push, feed] = await Promise.all([
     serverGet<PreferenceRow[]>('/notifications/preferences').then((x) => x ?? []),
     serverGet<PushSettings>('/notifications/push'),
+    serverGet<CalendarFeedState>('/calendar-feeds/me').catch(() => null),
   ]);
   return (
     <section className="max-w-3xl space-y-3" aria-labelledby="notification-settings">
@@ -39,6 +41,7 @@ export async function NotificationSettings() {
         <p className="text-sm text-muted-foreground">{t('settingsDescription')}</p>
       </div>
       <PushAlerts settings={push} />
+      {feed && <CalendarFeed initial={feed} />}
       <NotificationPreferences preferences={prefs} />
     </section>
   );

@@ -13,7 +13,9 @@
     "typecheck": "tsc -p .",
     "migrate:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify-restore": "tsx scripts/verify-restore.ts",
+    "pilot-metrics": "tsx scripts/pilot-metrics.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -1,7 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import {
-  aiReportSummarySchema,
   featureFlagSchema,
   planSchema,
   setSubscriptionSchema,
@@ -13,10 +12,7 @@ import {
 import { AppError } from '../../common/errors/app-error';
 import { ok, created } from '../../common/http/response';
 import { authenticate } from '../../common/middleware/authenticate';
-import { requirePermission } from '../../common/middleware/require-permission';
-import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
-import { reportSummary } from '../ai/ai.service';
 import * as service from './platform.service';
 
 /**
@@ -164,15 +160,4 @@ adminRouter.get(
   validate({ query: z.object({ tenantId: z.string().uuid().optional() }) }),
   async (req: Request, res: Response) =>
     ok(req, res, await service.platformLog(req.valid!.query as { tenantId?: string })),
-);
-
-/** /api/v1/ai (spec F15): draft-only assistance, off until a company connects a key. */
-export const aiRouter = Router();
-aiRouter.use(authenticate(), tenantContext);
-aiRouter.post(
-  '/report-summary',
-  requirePermission('report.read'),
-  validate({ body: aiReportSummarySchema }),
-  async (req: Request, res: Response) =>
-    ok(req, res, await reportSummary(req.auth!, req.valid!.body as { from: string; to: string })),
 );

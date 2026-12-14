@@ -114,12 +114,19 @@ describe.skipIf(process.env.DB_TESTS !== '1')('F13-F16', () => {
         (await s.owner.put('/api/v1/integrations/sms', { values: { senderId: 'WP' } })).status,
       ).toBe(400);
       const res = await s.owner.put('/api/v1/integrations/sms', {
-        values: { senderId: 'WorkProof', apiKey: 'sk_live_secret_value' },
+        values: {
+          service: 'twilio',
+          accountId: 'AC123',
+          senderId: 'WorkProof',
+          apiKey: 'sk_live_secret_value',
+        },
       });
       expect(res.status).toBe(200);
       const sms = res.body.data.find((i: { provider: string }) => i.provider === 'sms');
-      expect(sms).toMatchObject({ status: 'CONNECTED', ready: false });
+      expect(sms).toMatchObject({ status: 'CONNECTED', ready: true });
       expect(sms.fields).toEqual([
+        { key: 'service', secret: false, choices: ['notifylk', 'twilio'], value: 'twilio' },
+        { key: 'accountId', secret: false, value: 'AC123' },
         { key: 'senderId', secret: false, value: 'WorkProof' },
         { key: 'apiKey', secret: true, isSet: true },
       ]);

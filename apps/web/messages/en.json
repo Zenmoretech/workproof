@@ -1595,6 +1595,20 @@
       "blocked": "Alerts are blocked for this site in your browser settings. Allow notifications there, then try again.",
       "unsupported": "This browser cannot show alerts. On iPhone, add WorkProof to your Home Screen first.",
       "failed": "Alerts could not be turned on. Please try again."
+    },
+    "calendarFeed": {
+      "title": "My jobs in my own calendar",
+      "description": "Make a private link and add it to Google Calendar, Outlook or Apple Calendar. Your jobs appear there and update by themselves.",
+      "address": "Your private calendar link",
+      "howTo": "Google Calendar: Other calendars > + > From URL. Outlook: Add calendar > Subscribe from web. iPhone: Settings > Calendar > Accounts > Add subscribed calendar.",
+      "keepPrivate": "Anyone with this link can see your jobs. It is shown only once; make a new one if it gets out.",
+      "isOn": "Your calendar link is on. Make a new one to see it again (the old one stops working).",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "newAddress": "Make a new link",
+      "turnOn": "Make my calendar link",
+      "turnOff": "Turn off",
+      "failed": "That did not work. Try again."
     }
   },
   "admin": {
@@ -1850,7 +1864,9 @@
       "heading": "Invoice {number}",
       "issuedOn": "Issued {date}",
       "dueOn": "Due {date}",
-      "billTo": "Bill to"
+      "billTo": "Bill to",
+      "payLink": "Pay online link",
+      "payLinkHint": "The customer can pay by card here. It is already in the invoice email and text; copy it to send another way."
     },
     "lines": {
       "title": "Items",
@@ -1898,7 +1914,7 @@
   "integrations": {
     "title": "Integrations",
     "description": "Connect outside services. Secret keys are stored encrypted and never shown again.",
-    "webhookNote": "Payment providers must sign each message. Unsigned or old messages are refused.",
+    "webhookNote": "Payment providers must sign each message. Unsigned or old messages are refused. Paste the address shown on the card into the provider's webhook settings.",
     "connect": "Connect",
     "update": "Change settings",
     "save": "Save",
@@ -1918,17 +1934,21 @@
       "maps": "Maps",
       "calendar": "Calendar",
       "accounting": "Accounting",
-      "openai": "AI assistant"
+      "openai": "AI assistant",
+      "stripe": "Stripe (cards)",
+      "payhere": "PayHere (cards, Sri Lanka)"
     },
     "about": {
       "email": "Send emails from your own mail server.",
-      "payments": "Record payments automatically when your payment provider confirms them.",
-      "whatsapp": "Send job updates on WhatsApp.",
-      "sms": "Send job updates by text message.",
-      "maps": "Show job sites on a map.",
-      "calendar": "Copy jobs to an outside calendar.",
-      "accounting": "Send invoices and payments to your accounting system.",
-      "openai": "Write draft report summaries with AI. A person always reviews them."
+      "payments": "Record payments automatically when another payment provider confirms them (signed messages).",
+      "whatsapp": "Send approval links, quotes and invoices on WhatsApp to customers who prefer it. Needs one approved message template with a single variable.",
+      "sms": "Send approval links, quotes and invoices by text to customers who prefer SMS.",
+      "maps": "Put new customer sites on the map from their address (Google Maps).",
+      "calendar": "Let each person see their jobs in Google Calendar, Outlook or Apple Calendar.",
+      "accounting": "Download issued invoices in the import layout of Xero or QuickBooks.",
+      "openai": "Your own OpenAI or Anthropic account for the AI features below. A person always checks what the AI writes.",
+      "stripe": "Customers pay invoices by card on a Stripe page. Payments are recorded automatically.",
+      "payhere": "Customers pay invoices by card or bank on a PayHere page. Payments are recorded automatically."
     },
     "field": {
       "smtpUrl": "Mail server address",
@@ -1942,12 +1962,50 @@
       "clientId": "Client id",
       "clientSecret": "Client secret",
       "accountId": "Account id",
-      "model": "Model"
+      "model": "Model (leave blank for the default)",
+      "secretKey": "Secret key",
+      "merchantId": "Merchant id",
+      "merchantSecret": "Merchant secret",
+      "mode": "Mode",
+      "templateName": "Template name",
+      "templateLanguage": "Template language code (for example en)",
+      "service": "Text message service",
+      "salesAccount": "Sales account code",
+      "taxType": "Tax type or code",
+      "format": "Accounting software",
+      "aiService": "AI provider"
     },
     "status": {
       "CONNECTED": "Connected",
       "ERROR": "Problem",
       "DISCONNECTED": "Not connected"
+    },
+    "tryWorked": "It works.",
+    "tryFailed": "It did not work: {error}",
+    "calendarHint": "Each person turns on their own calendar link on their profile or notification settings page.",
+    "nothingToFill": "Nothing to fill in. Switching it on lets each person make a private calendar link.",
+    "optional": "(optional)",
+    "switchOn": "Switch on",
+    "testPhone": "Send a test to (phone)",
+    "sendTest": "Send test",
+    "tryIt": "Try it",
+    "choice": {
+      "sandbox": "Sandbox (testing)",
+      "live": "Live",
+      "notifylk": "Notify.lk",
+      "twilio": "Twilio",
+      "xero": "Xero",
+      "quickbooks": "QuickBooks",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic (Claude)"
+    },
+    "export": {
+      "title": "Download invoices for your accounts",
+      "from": "From",
+      "to": "To",
+      "format": "Format",
+      "download": "Download file",
+      "hint": "Issued invoices, one row per line. In Xero: Business > Invoices > Import. In QuickBooks: New > Import invoices."
     }
   },
   "modules": {
@@ -2344,7 +2402,8 @@
       "due": "Due {day}",
       "balance": "{amount} due",
       "tax": "Tax",
-      "paid": "Paid"
+      "paid": "Paid",
+      "payOnline": "Pay online"
     },
     "payments": {
       "title": "Payments",
@@ -2573,6 +2632,153 @@
       "wouldSkip": "If it ran, it would:",
       "people": "{count, plural, one {# person} other {# people}}",
       "nothingChanged": "This was only a test: nothing was changed or sent."
+    }
+  },
+  "pay": {
+    "invalidTitle": "This payment link does not work",
+    "invalidBody": "Check that you used the whole link, or ask the company for a new one.",
+    "title": "Invoice {number}",
+    "due": "due {day}",
+    "thanksPending": "Thank you. Your payment is being confirmed; this page will show it as paid in a moment.",
+    "cancelled": "The payment was cancelled. Nothing was charged.",
+    "paid": "This invoice is paid. Thank you.",
+    "lines": "What the invoice is for",
+    "item": "Item",
+    "amount": "Amount",
+    "total": "Total",
+    "paidSoFar": "Paid so far",
+    "balance": "Left to pay",
+    "payNow": "Pay {amount} now",
+    "opening": "Opening the payment page…",
+    "viaStripe": "You will pay on Stripe's secure page. Your card details are not shared with the company.",
+    "viaPayHere": "You will pay on PayHere's secure page. Your card details are not shared with the company.",
+    "notOnline": "This invoice cannot be paid online. Contact the company to pay.",
+    "failed": "The payment page could not be opened. Try again later."
+  },
+  "ai": {
+    "settings": {
+      "title": "AI features",
+      "hint": "Switch on only what you want. Every AI result is a draft for a person to check; nothing is saved, sent or changed by the AI.",
+      "connected": "AI provider connected: {service}, model {model}.",
+      "notConnected": "No AI provider connected yet. Connect the AI assistant above to use the features marked \"needs the AI assistant\".",
+      "usesModel": "Sends the text or photo you ask about to your AI provider.",
+      "needsModel": "Needs the AI assistant connection above.",
+      "rulesOnly": "Runs inside WorkProof. Nothing is sent to an AI provider.",
+      "save": "Save AI features",
+      "saved": "AI features saved.",
+      "error": "Could not save the AI features. Try again."
+    },
+    "feature": {
+      "report_summary": {
+        "name": "Report summary",
+        "about": "A short written summary of a report, from the figures only."
+      },
+      "job_draft": {
+        "name": "Describe a job",
+        "about": "Type or say what needs doing and the new-job form is filled in for you to check."
+      },
+      "quote_suggest": {
+        "name": "Quote suggestions",
+        "about": "Suggested quote lines, priced only from your earlier quotes and invoices."
+      },
+      "photo_check": {
+        "name": "Photo check",
+        "about": "Flags evidence photos that are dark, blurry or unclear, for the inspector to decide."
+      },
+      "ask": {
+        "name": "Ask about your business",
+        "about": "Questions answered from your own jobs and invoices, with links to the records."
+      },
+      "dispatch": {
+        "name": "Who could go",
+        "about": "Suggests who to assign, from clashes, time off, workload, experience and distance."
+      },
+      "anomalies": {
+        "name": "Worth a look",
+        "about": "Points out unusual jobs and photos, such as a job that took far longer than usual."
+      }
+    },
+    "jobDraft": {
+      "title": "Describe the job",
+      "hint": "Paste the customer's message or say what needs doing. The form below is filled in for you to check.",
+      "placeholder": "e.g. Urgent deep clean for Lakeside Hotel tomorrow 09:00 - windows and carpets",
+      "fill": "Fill in the form",
+      "speak": "Speak",
+      "stop": "Stop",
+      "dictationNote": "Speaking uses your browser's own speech service.",
+      "label": "Filled in by AI ({model})",
+      "check": "Check every field before saving. Nothing has been saved yet.",
+      "customerChoose": "\"{name}\" could be: {options}. Choose the customer.",
+      "customerUnknown": "No customer called \"{name}\" was found. Choose or add the customer.",
+      "siteUnknown": "Address heard: \"{address}\". Choose the site.",
+      "error": "Could not fill in the form. Try again or fill it in yourself."
+    },
+    "quote": {
+      "title": "Suggest lines",
+      "hint": "Describe the work. Prices come only from your earlier quotes and invoices.",
+      "suggest": "Suggest lines",
+      "label": "Suggested by AI ({model})",
+      "added": "Added {count, plural, one {# line} other {# lines}} below. {unpriced, plural, =0 {All have a price from your history.} one {# needs a price from you.} other {# need a price from you.}}",
+      "none": "No lines to suggest. Add them yourself.",
+      "noHistory": "You have no earlier quotes or invoices yet, so no prices could be suggested.",
+      "error": "Could not suggest lines. Try again."
+    },
+    "photo": {
+      "check": "Check photo quality",
+      "label": "Photo check by AI ({model})",
+      "fine": "No problems found.",
+      "byMeasured": "measured",
+      "byAi": "AI",
+      "decide": "Suggestions only. You decide whether the photo is good enough.",
+      "error": "Could not check the photo. Try again.",
+      "flag": {
+        "blurry": "Looks blurry",
+        "too_dark": "Too dark",
+        "too_bright": "Too bright",
+        "subject_unclear": "The work area is hard to see",
+        "obstructed": "Something is in the way",
+        "not_work_photo": "May not show the work",
+        "screen_or_print": "May be a photo of a screen or print"
+      }
+    },
+    "ask": {
+      "title": "Ask about your business",
+      "placeholder": "e.g. Which jobs are overdue?",
+      "ask": "Ask",
+      "label": "Answer by AI ({model})",
+      "sources": "Records used",
+      "check": "Check the linked records before relying on this answer.",
+      "error": "Could not answer. Try again."
+    },
+    "dispatch": {
+      "suggest": "Suggest who could go",
+      "basis": "From simple rules: clashes, time off, jobs that day, experience with this job type and distance. You choose.",
+      "notScheduled": "The job has no time yet, so clashes and workload are not checked.",
+      "busy": "not free",
+      "onLeave": "on time off",
+      "clashes": "already on {jobs}",
+      "jobsThatDay": "{count, plural, =0 {no other jobs that day} one {# other job that day} other {# other jobs that day}}",
+      "sameType": "{count, plural, one {did # like this} other {did # like this}} recently",
+      "skill": "has the skill",
+      "distance": "{km} km from their nearest job",
+      "assigned": "already on this job",
+      "pick": "Add",
+      "error": "Could not suggest anyone. Try again."
+    },
+    "anomalies": {
+      "title": "Worth a look",
+      "hint": "Unusual jobs and photos in this period.",
+      "look": "Look for unusual items",
+      "none": "Nothing unusual found.",
+      "notice": "Worth a look, not a finding. There is usually an ordinary reason; ask the people involved before drawing conclusions.",
+      "error": "Could not check. Try again.",
+      "kind": {
+        "took_much_longer": "Took {minutes} minutes; jobs of this type usually take about {usualMinutes} ({samples} jobs).",
+        "much_quicker": "Took {minutes} minutes; jobs of this type usually take about {usualMinutes} ({samples} jobs).",
+        "photo_far_from_site": "A photo's location is {km} km from the site.",
+        "photo_uploaded_late": "A photo reached WorkProof {hours} hours after the device says it was taken.",
+        "repeated_rework": "Sent back by the customer {rejections} times in this period."
+      }
     }
   }
 }

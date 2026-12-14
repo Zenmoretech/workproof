@@ -16,10 +16,12 @@ server.headersTimeout = 15_000;
 // Longer than a typical load balancer's idle timeout (60 s) to avoid 502s on reuse.
 server.keepAliveTimeout = 65_000;
 
-// Overdue-job notifications and email retries (spec §17).
-startSweeps();
-// Workflow automation rules (spec §17): new events are picked up every few seconds.
-startAutomations();
+if (env.BACKGROUND_TASKS === 'on') {
+  // Overdue-job notifications and delivery retries (spec §17).
+  startSweeps();
+  // Workflow automation rules (spec §17): new events are picked up every few seconds.
+  startAutomations();
+}
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down');

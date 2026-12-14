@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { aiFeatures } from '@/features/ai/server';
 import { NewJobForm } from '@/features/jobs/components/NewJobForm';
 import { jobFormData } from '@/features/jobs/server';
 import { requireSession } from '@/lib/require-session';
@@ -19,7 +20,10 @@ export default async function NewJobPage({
   if (!perms.includes('job.create')) redirect('/app/jobs');
   const t = await getTranslations('jobs.form');
   const { customerId, projectId } = await searchParams;
-  const data = await jobFormData(perms, me.activeTenant.timezone);
+  const [data, ai] = await Promise.all([
+    jobFormData(perms, me.activeTenant.timezone),
+    aiFeatures(),
+  ]);
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -33,6 +37,7 @@ export default async function NewJobPage({
         }
         defaultProjectId={projectId && /^[0-9a-f-]{36}$/i.test(projectId) ? projectId : undefined}
         doneBase="/app/jobs"
+        aiDraft={ai.has('job_draft')}
       />
     </div>
   );

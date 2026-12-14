@@ -88,6 +88,14 @@ export default async function PortalInvoicesPage() {
                     </dd>
                   </dl>
                   {i.terms && <p className="text-sm text-muted-foreground">{i.terms}</p>}
+                  {i.payPath && (
+                    <a
+                      href={i.payPath}
+                      className="inline-flex h-touch items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
+                    >
+                      {t('payOnline')}
+                    </a>
+                  )}
                 </div>
               </details>
             </li>

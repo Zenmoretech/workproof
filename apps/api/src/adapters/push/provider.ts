@@ -31,6 +31,34 @@ export interface PushSender {
 }
 
 /** Alerts "sent" in tests, newest last. */
+/**
+ * The browser push services. A subscription is an address the server will call,
+ * so only these hosts are accepted: anything else could point the server at an
+ * internal address (server-side request forgery).
+ */
+const PUSH_SERVICE_HOSTS = [
+  'fcm.googleapis.com', // Chrome, Android, Samsung Internet, Opera
+  'push.services.mozilla.com', // Firefox
+  'push.apple.com', // Safari (web.push.apple.com)
+  'notify.windows.com', // Edge on Windows
+];
+
+export function isPushServiceUrl(address: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  const extra = (env.PUSH_EXTRA_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return [...PUSH_SERVICE_HOSTS, ...extra].some((d) => host === d || host.endsWith(`.${d}`));
+}
+
 export const sentPushes: { target: PushTarget; message: PushMessage }[] = [];
 
 function createSender(): PushSender {
@@ -51,6 +79,8 @@ function createSender(): PushSender {
       return {
         enabled: true,
         async send(target, message) {
+          // Stored before the host check existed, or changed by hand: never called.
+          if (!isPushServiceUrl(target.endpoint)) return 'gone';
           try {
             await webpush.sendNotification(
               { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },

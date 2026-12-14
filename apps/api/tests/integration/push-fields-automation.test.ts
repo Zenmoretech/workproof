@@ -59,6 +59,12 @@ describe.skipIf(process.env.DB_TESTS !== '1')('push, custom fields and automatio
       endpoint: 'http://push.example.com/x',
     });
     expect(bad.status).toBe(400);
+    // So are addresses that are not a browser push service (no calls to internal hosts).
+    const internal = await s.staff.post('/api/v1/notifications/push/subscriptions', {
+      ...phone,
+      endpoint: 'https://169.254.169.254/latest/meta-data',
+    });
+    expect(internal.status).toBe(400);
 
     const sentBefore = sentPushes.length;
     const job = await newJob(s, {

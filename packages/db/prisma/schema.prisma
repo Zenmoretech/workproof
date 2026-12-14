@@ -57,6 +57,8 @@ model Tenant {
   projectSequence       Int          @default(1000) @map("project_sequence")
   /// Days to keep precise evidence locations before they are removed (spec §8).
   locationRetentionDays Int          @default(90) @map("location_retention_days")
+  /// AI features switched on (spec §16); each also needs the AI provider connected.
+  aiFeatures            String[]     @default(["report_summary"]) @map("ai_features")
   /// Why the company was suspended, by platform staff (F16).
   statusReason          String?      @map("status_reason")
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -213,25 +215,27 @@ enum EmploymentType {
 }
 
 model Membership {
-  id              String          @id @default(uuid()) @db.Uuid
-  tenantId        String          @map("tenant_id") @db.Uuid
-  userId          String          @map("user_id") @db.Uuid
-  roleId          String          @map("role_id") @db.Uuid
-  branchId        String?         @map("branch_id") @db.Uuid
-  status          UserStatus      @default(ACTIVE)
+  id                String          @id @default(uuid()) @db.Uuid
+  tenantId          String          @map("tenant_id") @db.Uuid
+  userId            String          @map("user_id") @db.Uuid
+  roleId            String          @map("role_id") @db.Uuid
+  branchId          String?         @map("branch_id") @db.Uuid
+  status            UserStatus      @default(ACTIVE)
   /// When and why the status last changed (suspended / deactivated), for the audit trail.
-  statusChangedAt DateTime?       @map("status_changed_at") @db.Timestamptz(6)
-  statusReason    String?         @map("status_reason")
+  statusChangedAt   DateTime?       @map("status_changed_at") @db.Timestamptz(6)
+  statusReason      String?         @map("status_reason")
   /// Employment metadata (spec §6.2): only what the company needs.
-  jobTitle        String?         @map("job_title")
-  employmentType  EmploymentType? @map("employment_type")
+  jobTitle          String?         @map("job_title")
+  employmentType    EmploymentType? @map("employment_type")
   /// Sensitive: shown only to people who may edit users (user.update).
-  phone           String?
-  employeeNumber  String?         @map("employee_number")
+  phone             String?
+  employeeNumber    String?         @map("employee_number")
   /// What this person can do (spec §6.5), e.g. "AC service", "Electrical". Shown on dispatch.
-  skills          String[]        @default([])
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  skills            String[]        @default([])
+  /// SHA-256 of this person's private calendar feed address (spec F14); null when off.
+  calendarTokenHash String?         @unique @map("calendar_token_hash")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1160,11 +1164,12 @@ model Invoice {
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   version       Int           @default(1)
 
-  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  customer Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  job      Job?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
-  lines    InvoiceLine[]
-  payments Payment[]
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer  Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  job       Job?              @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  lines     InvoiceLine[]
+  payments  Payment[]
+  checkouts PaymentCheckout[]
 
   @@unique([tenantId, invoiceNumber])
   @@index([tenantId, status, dueAt])
@@ -1715,4 +1720,34 @@ model AutomationRun {
   @@index([tenantId, status, nextAttemptAt])
   @@index([ruleId, createdAt])
   @@map("automation_runs")
+}
+
+enum CheckoutStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+/// One online payment attempt for an invoice through a card payment provider
+/// (spec F14). The provider's signed confirmation names this record; it is
+/// marked paid once, so a repeated or replayed confirmation records nothing.
+model PaymentCheckout {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  invoiceId   String         @map("invoice_id") @db.Uuid
+  /// stripe | payhere
+  provider    String
+  amount      Decimal        @db.Decimal(18, 4)
+  currency    String         @db.Char(3)
+  status      CheckoutStatus @default(PENDING)
+  /// The provider's own id for the attempt (Stripe session id, PayHere payment id).
+  providerRef String?        @map("provider_ref")
+  paymentId   String?        @map("payment_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  paidAt      DateTime?      @map("paid_at") @db.Timestamptz(6)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, invoiceId])
+  @@map("payment_checkouts")
 }

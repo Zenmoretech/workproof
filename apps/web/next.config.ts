@@ -21,23 +21,27 @@ const storageOrigin = process.env.STORAGE_PUBLIC_ORIGIN
  * 'unsafe-inline' for scripts is needed by Next.js's inline bootstrap scripts;
  * moving to per-request nonces is tracked in docs/adr/0002.
  */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline'",
-  // Evidence previews come through short-lived signed storage links.
-  `img-src 'self' data: blob: ${storageOrigin}`.trim(),
-  `media-src 'self' blob: ${storageOrigin}`.trim(),
-  "font-src 'self'",
-  `connect-src 'self' ${apiOrigin}${storageOrigin ? ` ${storageOrigin}` : ''}${isDev ? ' ws:' : ''}`,
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-  ...(httpsOnly ? ['upgrade-insecure-requests'] : []),
-].join('; ');
+const cspFor = (formAction: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    // Evidence previews come through short-lived signed storage links.
+    `img-src 'self' data: blob: ${storageOrigin}`.trim(),
+    `media-src 'self' blob: ${storageOrigin}`.trim(),
+    "font-src 'self'",
+    `connect-src 'self' ${apiOrigin}${storageOrigin ? ` ${storageOrigin}` : ''}${isDev ? ' ws:' : ''}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    `form-action ${formAction}`,
+    "object-src 'none'",
+    ...(httpsOnly ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+const csp = cspFor("'self'");
+/** The invoice pay page posts its form to PayHere's payment page (spec F14 "Payments"). */
+const payCsp = cspFor("'self' https://www.payhere.lk https://sandbox.payhere.lk");
 
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: csp },
@@ -70,6 +74,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // Same headers; only the form target differs. Later entries win for the same header.
+      { source: '/pay/:path*', headers: [{ key: 'Content-Security-Policy', value: payCsp }] },
       // The service worker must always be re-checked, or users keep an old version.
       {
         source: '/sw.js',

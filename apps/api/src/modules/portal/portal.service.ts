@@ -8,6 +8,7 @@ import type { PortalContext } from '../../types/express';
 import { formatInvoiceNumber, displayStatus } from '../invoices/invoices.service';
 import { money, today } from '../invoices/documents';
 import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
+import { checkoutProvider, payToken } from '../online-payments/online-payments.service';
 import { formatQuoteNumber } from '../quotes/quotes.service';
 
 /**
@@ -216,7 +217,8 @@ export async function decideQuote(
 }
 
 /** GET /portal/invoices: issued invoices (drafts stay private). */
-export function listInvoices(p: P) {
+export async function listInvoices(p: P) {
+  const canPay = !!(await checkoutProvider(p.tenantId));
   return withTenant(p.tenantId, async (tx) => {
     const rows = await tx.invoice.findMany({
       where: { customerId: p.customerId, status: { not: 'DRAFT' } },
@@ -242,6 +244,13 @@ export function listInvoices(p: P) {
       terms: i.terms,
       job: i.job ? `${formatJobNumber(i.job.jobNumber)} ${i.job.title}` : null,
       lines: i.lines.map((l) => lineDto(l, i.currency)),
+      /** The pay page, when the company takes online payments and something is owed. */
+      payPath:
+        canPay &&
+        (i.status === 'ISSUED' || i.status === 'PARTIALLY_PAID') &&
+        Number(i.balanceDue) > 0
+          ? `/pay/${payToken(p.tenantId, i.id)}`
+          : null,
     }));
   });
 }

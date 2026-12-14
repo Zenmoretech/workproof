@@ -27,6 +27,17 @@ export const REDACT_PATHS = [
   '*.signature',
 ];
 
+/**
+ * Hides secrets carried in a URL: long token-like path segments (40+ URL-safe
+ * characters; ids are 36) and the values of token-like query parameters.
+ */
+export function maskUrlTokens(url: string | undefined) {
+  if (!url) return url;
+  return url
+    .replace(/[A-Za-z0-9_-]{40,}/g, '[token]')
+    .replace(/([?&](?:token|code|key|signature)=)[^&#]*/gi, '$1[redacted]');
+}
+
 export const logger = pino({
   level: env.LOG_LEVEL ?? (env.NODE_ENV === 'test' ? 'silent' : 'info'),
   base: { service: 'api', env: env.APP_ENV },

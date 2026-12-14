@@ -4,6 +4,8 @@ import {
   IntegrationsManager,
   type IntegrationView,
 } from '@/features/integrations/components/IntegrationsManager';
+import { AiFeatureSettings } from '@/features/ai/components/AiFeatureSettings';
+import type { AiSettings } from '@/features/ai/types';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
 
@@ -13,7 +15,11 @@ export const metadata: Metadata = { title: 'Integrations' };
 export default async function IntegrationsPage() {
   const me = await requireSession();
   const t = await getTranslations('integrations');
-  const items = (await serverGet<IntegrationView[]>('/integrations')) ?? [];
+  const [items, ai] = await Promise.all([
+    serverGet<IntegrationView[]>('/integrations').then((x) => x ?? []),
+    serverGet<AiSettings>('/ai/settings'),
+  ]);
+  const canManage = (me.membership?.permissions ?? []).includes('company.update');
   // The address providers call: this site, which forwards /api/v1 to the API.
   const site = process.env.APP_URL ?? 'http://localhost:3000';
   return (
@@ -24,9 +30,11 @@ export default async function IntegrationsPage() {
       </div>
       <IntegrationsManager
         items={items}
-        paymentWebhookUrl={`${site}/api/v1/integrations/webhooks/payments/${me.activeTenant.id}`}
+        webhookBase={`${site}/api/v1/integrations/webhooks`}
+        tenantId={me.activeTenant.id}
       />
       <p className="text-xs text-muted-foreground">{t('webhookNote')}</p>
+      {ai && <AiFeatureSettings initial={ai} canManage={canManage} />}
     </div>
   );
 }
