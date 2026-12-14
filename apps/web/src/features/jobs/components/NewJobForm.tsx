@@ -9,6 +9,7 @@ import {
   readCustomFieldValues,
 } from '@/features/custom-fields/components/CustomFieldInputs';
 import type { CustomFieldDef } from '@/features/custom-fields/types';
+import { JobDraftPanel, type JobDraft } from '@/features/ai/components/JobDraftPanel';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
@@ -43,6 +44,7 @@ export function NewJobForm({
   defaultProjectId,
   doneBase,
   customFields = [],
+  aiDraft = false,
 }: {
   customers: { id: string; name: string }[];
   jobTypes: JobType[];
@@ -58,6 +60,8 @@ export function NewJobForm({
   doneBase: string;
   /** The company's own job fields (spec §9). */
   customFields?: CustomFieldDef[];
+  /** Show "describe the job" (AI draft, spec §16). */
+  aiDraft?: boolean;
 }) {
   const t = useTranslations('jobs.form');
   const tj = useTranslations('jobs');
@@ -70,6 +74,43 @@ export function NewJobForm({
   const [error, setError] = useState<ApiError | null>(null);
   const type = jobTypes.find((x) => x.id === typeId);
   const customerProjects = projects.filter((p) => p.customer.id === customerId);
+  const [pending, setPending] = useState<JobDraft | null>(null);
+  // A customer the AI draft matched who is not in the first page of the list.
+  const [extraCustomer, setExtraCustomer] = useState<{ id: string; name: string } | null>(null);
+  const customerOptions =
+    extraCustomer && !customers.some((c) => c.id === extraCustomer.id)
+      ? [...customers, extraCustomer]
+      : customers;
+
+  function applyDraft(d: JobDraft, customer: { id: string; name: string } | null) {
+    if (customer && d.customerId === customer.id) {
+      setExtraCustomer(customer);
+      setCustomerId(customer.id);
+    }
+    if (d.jobTypeId) setTypeId(d.jobTypeId);
+    setPending(d);
+  }
+
+  // Fill the form's own fields once the chosen customer's sites and job type are in place.
+  useEffect(() => {
+    if (!pending) return;
+    const form = document.getElementById(`${id}-form`) as HTMLFormElement | null;
+    if (!form) return;
+    const set = (name: string, value: string | null) => {
+      const el = form.elements.namedItem(name);
+      if (value && el && 'value' in el) (el as unknown as HTMLInputElement).value = value;
+    };
+    set('title', pending.title);
+    set('description', pending.description);
+    set('priority', pending.priority);
+    set('day', pending.day);
+    set('start', pending.start);
+    set('end', pending.end);
+    set('tasks', pending.tasks.join('\n'));
+    if (pending.siteId && !sites.some((x) => x.id === pending.siteId)) return; // sites still loading
+    set('siteId', pending.siteId);
+    setPending(null);
+  }, [pending, sites, typeId, id]);
 
   useEffect(() => {
     setSites([]);
@@ -153,7 +194,8 @@ export function NewJobForm({
   }
 
   return (
-    <Form onSubmit={onSubmit} className="space-y-5">
+    <Form id={`${id}-form`} onSubmit={onSubmit} className="space-y-5">
+      {aiDraft && <JobDraftPanel onDraft={applyDraft} />}
       {error && !conflict && <Alert tone="error" title={error.message} />}
       {conflict && (
         <ScheduleWarningList
@@ -181,7 +223,7 @@ export function NewJobForm({
             className={control}
           >
             <option value="">{t('chooseCustomer')}</option>
-            {customers.map((c) => (
+            {customerOptions.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>

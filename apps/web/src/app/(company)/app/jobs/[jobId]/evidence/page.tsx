@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { EvidenceCapture } from '@/features/evidence/components/EvidenceCapture';
+import { aiFeatures } from '@/features/ai/server';
 import { EvidenceGallery } from '@/features/evidence/components/EvidenceGallery';
 import { JobTabs } from '@/features/jobs/components/JobTabs';
 import { Panel } from '@/features/jobs/components/JobWorkPanels';
@@ -57,6 +58,10 @@ export default async function JobEvidencePage({ params }: { params: Promise<{ jo
         canChangeVisibility={perms.includes('job.update')}
         canRequestDeletion={perms.includes('evidence.delete_request')}
         canDecideDeletion={perms.includes('job.close')}
+        aiPhotoCheck={
+          (perms.includes('approval.review') || perms.includes('job.close')) &&
+          (await aiFeatures()).has('photo_check')
+        }
       />
     </div>
   );

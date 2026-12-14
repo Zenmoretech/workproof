@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { Alert } from '@/components/shared/Alert';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/ui/form';
+import { DispatchSuggest } from '@/features/ai/components/DispatchSuggest';
 import { ApiError } from '@/lib/api-client';
 import { useJob } from '../store';
 import { formatWhen } from '../time';
@@ -23,12 +24,15 @@ export function PeoplePanel({
   canAssign,
   userId,
   timeZone,
+  aiDispatch = false,
 }: {
   job: Job;
   staff: StaffLane[];
   canAssign: boolean;
   userId: string;
   timeZone: string;
+  /** Offer "suggest who" (spec §16). */
+  aiDispatch?: boolean;
 }) {
   const job = useJob(initial);
   const t = useTranslations('jobs.people');
@@ -104,6 +108,12 @@ export function PeoplePanel({
               details={conflict.details}
               timeZone={timeZone}
               names={new Map(staff.map((s) => [s.userId, s.name]))}
+            />
+          )}
+          {aiDispatch && (
+            <DispatchSuggest
+              jobId={job.id}
+              onPick={(userId) => setChosen((c) => (c.includes(userId) ? c : [...c, userId]))}
             />
           )}
           <fieldset className="space-y-1">

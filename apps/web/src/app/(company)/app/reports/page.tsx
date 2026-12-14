@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { PrintButton } from '@/features/finance/components/PrintButton';
 import { todayIn } from '@/features/jobs/time';
 import type { StaffLane } from '@/features/jobs/types';
+import { Anomalies } from '@/features/ai/components/Anomalies';
+import { AskPanel } from '@/features/ai/components/AskPanel';
+import { aiFeatures } from '@/features/ai/server';
 import { AiSummary } from '@/features/reports/components/AiSummary';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
@@ -110,7 +113,7 @@ export default async function ReportsPage({
   // lookups on every report view.
   const showMore = sp.more === '1' || Object.keys(filters).length > 2;
   const none = Promise.resolve([] as never[]);
-  const [report, branches, jobTypes, customers, staff] = await Promise.all([
+  const [report, branches, jobTypes, customers, staff, ai] = await Promise.all([
     perms.includes('report.read') ? serverGet<Report>(`/reports/${name}?${qs}`) : null,
     !showMore
       ? none
@@ -128,6 +131,7 @@ export default async function ReportsPage({
           `/scheduling/staff?from=${new Date(Date.now() - 86_400_000).toISOString()}&to=${new Date().toISOString()}`,
         ).then((x) => x ?? [])
       : Promise.resolve([] as StaffLane[]),
+    aiFeatures(),
   ]);
   const choose = (key: string, label: string, options: { value: string; label: string }[]) =>
     options.length > 0 && (
@@ -375,7 +379,9 @@ export default async function ReportsPage({
           ])}
         />
       )}
-      <div className="print:hidden">
+      <div className="space-y-4 print:hidden">
+        {ai.has('ask') && <AskPanel />}
+        {ai.has('anomalies') && perms.includes('report.read') && <Anomalies from={from} to={to} />}
         <AiSummary from={from} to={to} />
       </div>
     </div>

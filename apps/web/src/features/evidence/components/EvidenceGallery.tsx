@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
+import { PhotoCheck } from '@/features/ai/components/PhotoCheck';
 import { formatWhen } from '@/features/jobs/time';
 import type { Evidence } from '@/features/jobs/types';
 
@@ -24,6 +25,7 @@ export function EvidenceGallery({
   canChangeVisibility,
   canRequestDeletion,
   canDecideDeletion,
+  aiPhotoCheck = false,
 }: {
   jobId: string;
   evidence: Evidence[];
@@ -31,6 +33,8 @@ export function EvidenceGallery({
   canChangeVisibility: boolean;
   canRequestDeletion: boolean;
   canDecideDeletion: boolean;
+  /** Offer the AI photo quality check (spec §16) to inspectors. */
+  aiPhotoCheck?: boolean;
 }) {
   const t = useTranslations('evidence');
   const tType = useTranslations('evidence.type');
@@ -153,6 +157,9 @@ export function EvidenceGallery({
                     reason: e.deletionRequest.reason ?? '',
                   })}
                 />
+              )}
+              {aiPhotoCheck && e.mediaType.startsWith('image/') && (
+                <PhotoCheck jobId={jobId} evidenceId={e.id} />
               )}
               <div className="flex flex-wrap gap-2">
                 {canChangeVisibility && (

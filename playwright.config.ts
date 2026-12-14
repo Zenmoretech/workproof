@@ -52,7 +52,8 @@ export default defineConfig({
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
           // Every test signs up its own company from the same address.
-          env: { RATE_LIMIT_SCALE: '100', EMAIL_TRANSPORT: 'log' },
+          // AI_PROVIDER=mock: the development model, so no AI key or network is needed.
+          env: { RATE_LIMIT_SCALE: '100', EMAIL_TRANSPORT: 'log', AI_PROVIDER: 'mock' },
         },
         {
           command: 'pnpm --filter @workproof/web start',

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Form, useHydrated } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api-client';
 import type { Expense, Invoice, Quote, TaxRate } from '../types';
+import { QuoteSuggest } from '@/features/ai/components/QuoteSuggest';
 import { LineEditor, blankLine, linesForApi, type EditableLine } from './LineEditor';
 
 const control = 'h-touch w-full rounded-xl border border-input bg-card px-3 text-base';
@@ -45,6 +46,7 @@ export function NewDocumentForm({
   currency,
   defaultCustomerId,
   defaultJobId,
+  aiSuggest = false,
 }: {
   kind: 'quote' | 'invoice';
   customers: { id: string; name: string }[];
@@ -53,6 +55,8 @@ export function NewDocumentForm({
   currency: string;
   defaultCustomerId?: string;
   defaultJobId?: string;
+  /** Offer AI line suggestions (quotes only, spec §16). */
+  aiSuggest?: boolean;
 }) {
   const t = useTranslations('finance');
   const id = useId();
@@ -122,6 +126,23 @@ export function NewDocumentForm({
           <input id={`${id}-date`} name="date" type="date" className={control} />
         </label>
       </div>
+      {aiSuggest && kind === 'quote' && (
+        <QuoteSuggest
+          onLines={(suggested) => {
+            const tax = taxRates.find((r) => r.current)?.ratePercent ?? '0';
+            setLines((current) => [
+              // Keep what the person already typed; drop empty starter lines.
+              ...current.filter((l) => l.description.trim() || l.unitPrice.trim()),
+              ...suggested.map((s) => ({
+                ...blankLine(tax),
+                description: s.description,
+                quantity: s.quantity,
+                unitPrice: s.unitPrice ?? '',
+              })),
+            ]);
+          }}
+        />
+      )}
       <LineEditor lines={lines} onChange={setLines} currency={currency} taxRates={taxRates} />
       <label className="block space-y-1 text-sm font-medium">
         <span>{t('terms')}</span>

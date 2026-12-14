@@ -18,6 +18,7 @@ import { JobTabs } from '@/features/jobs/components/JobTabs';
 import { CommentsPanel, Panel, TasksPanel } from '@/features/jobs/components/JobWorkPanels';
 import { canRecordWork } from '@/features/jobs/rules';
 import { PeoplePanel } from '@/features/jobs/components/PeoplePanel';
+import { aiFeatures } from '@/features/ai/server';
 import { jobPageData } from '@/features/jobs/server';
 import type { JobSummary } from '@/features/jobs/types';
 import { requireSession } from '@/lib/require-session';
@@ -40,7 +41,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
     notFound();
   }
 
-  const data = await jobPageData(jobId, perms, timeZone);
+  const [data, ai] = await Promise.all([jobPageData(jobId, perms, timeZone), aiFeatures()]);
   if (!data) notFound();
   const { job, events, comments, checklist, staff, customFields } = data;
   const canUpdate = perms.includes('job.update');
@@ -113,6 +114,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
           canAssign={perms.includes('job.assign')}
           userId={me.user.id}
           timeZone={timeZone}
+          aiDispatch={ai.has('dispatch') && perms.includes('job.assign')}
         />
         <TasksPanel job={job} mode="company" userId={me.user.id} canUpdate={canUpdate} />
         <Panel title={t('checklist.title')}>

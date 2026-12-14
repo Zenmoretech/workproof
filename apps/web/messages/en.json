@@ -1946,7 +1946,7 @@
       "maps": "Put new customer sites on the map from their address (Google Maps).",
       "calendar": "Let each person see their jobs in Google Calendar, Outlook or Apple Calendar.",
       "accounting": "Download issued invoices in the import layout of Xero or QuickBooks.",
-      "openai": "Write draft report summaries with AI. A person always reviews them.",
+      "openai": "Your own OpenAI or Anthropic account for the AI features below. A person always checks what the AI writes.",
       "stripe": "Customers pay invoices by card on a Stripe page. Payments are recorded automatically.",
       "payhere": "Customers pay invoices by card or bank on a PayHere page. Payments are recorded automatically."
     },
@@ -1962,7 +1962,7 @@
       "clientId": "Client id",
       "clientSecret": "Client secret",
       "accountId": "Account id",
-      "model": "Model",
+      "model": "Model (leave blank for the default)",
       "secretKey": "Secret key",
       "merchantId": "Merchant id",
       "merchantSecret": "Merchant secret",
@@ -1972,7 +1972,8 @@
       "service": "Text message service",
       "salesAccount": "Sales account code",
       "taxType": "Tax type or code",
-      "format": "Accounting software"
+      "format": "Accounting software",
+      "aiService": "AI provider"
     },
     "status": {
       "CONNECTED": "Connected",
@@ -1994,7 +1995,9 @@
       "notifylk": "Notify.lk",
       "twilio": "Twilio",
       "xero": "Xero",
-      "quickbooks": "QuickBooks"
+      "quickbooks": "QuickBooks",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic (Claude)"
     },
     "export": {
       "title": "Download invoices for your accounts",
@@ -2651,5 +2654,131 @@
     "viaPayHere": "You will pay on PayHere's secure page. Your card details are not shared with the company.",
     "notOnline": "This invoice cannot be paid online. Contact the company to pay.",
     "failed": "The payment page could not be opened. Try again later."
+  },
+  "ai": {
+    "settings": {
+      "title": "AI features",
+      "hint": "Switch on only what you want. Every AI result is a draft for a person to check; nothing is saved, sent or changed by the AI.",
+      "connected": "AI provider connected: {service}, model {model}.",
+      "notConnected": "No AI provider connected yet. Connect the AI assistant above to use the features marked \"needs the AI assistant\".",
+      "usesModel": "Sends the text or photo you ask about to your AI provider.",
+      "needsModel": "Needs the AI assistant connection above.",
+      "rulesOnly": "Runs inside WorkProof. Nothing is sent to an AI provider.",
+      "save": "Save AI features",
+      "saved": "AI features saved.",
+      "error": "Could not save the AI features. Try again."
+    },
+    "feature": {
+      "report_summary": {
+        "name": "Report summary",
+        "about": "A short written summary of a report, from the figures only."
+      },
+      "job_draft": {
+        "name": "Describe a job",
+        "about": "Type or say what needs doing and the new-job form is filled in for you to check."
+      },
+      "quote_suggest": {
+        "name": "Quote suggestions",
+        "about": "Suggested quote lines, priced only from your earlier quotes and invoices."
+      },
+      "photo_check": {
+        "name": "Photo check",
+        "about": "Flags evidence photos that are dark, blurry or unclear, for the inspector to decide."
+      },
+      "ask": {
+        "name": "Ask about your business",
+        "about": "Questions answered from your own jobs and invoices, with links to the records."
+      },
+      "dispatch": {
+        "name": "Who could go",
+        "about": "Suggests who to assign, from clashes, time off, workload, experience and distance."
+      },
+      "anomalies": {
+        "name": "Worth a look",
+        "about": "Points out unusual jobs and photos, such as a job that took far longer than usual."
+      }
+    },
+    "jobDraft": {
+      "title": "Describe the job",
+      "hint": "Paste the customer's message or say what needs doing. The form below is filled in for you to check.",
+      "placeholder": "e.g. Urgent deep clean for Lakeside Hotel tomorrow 09:00 - windows and carpets",
+      "fill": "Fill in the form",
+      "speak": "Speak",
+      "stop": "Stop",
+      "dictationNote": "Speaking uses your browser's own speech service.",
+      "label": "Filled in by AI ({model})",
+      "check": "Check every field before saving. Nothing has been saved yet.",
+      "customerChoose": "\"{name}\" could be: {options}. Choose the customer.",
+      "customerUnknown": "No customer called \"{name}\" was found. Choose or add the customer.",
+      "siteUnknown": "Address heard: \"{address}\". Choose the site.",
+      "error": "Could not fill in the form. Try again or fill it in yourself."
+    },
+    "quote": {
+      "title": "Suggest lines",
+      "hint": "Describe the work. Prices come only from your earlier quotes and invoices.",
+      "suggest": "Suggest lines",
+      "label": "Suggested by AI ({model})",
+      "added": "Added {count, plural, one {# line} other {# lines}} below. {unpriced, plural, =0 {All have a price from your history.} one {# needs a price from you.} other {# need a price from you.}}",
+      "none": "No lines to suggest. Add them yourself.",
+      "noHistory": "You have no earlier quotes or invoices yet, so no prices could be suggested.",
+      "error": "Could not suggest lines. Try again."
+    },
+    "photo": {
+      "check": "Check photo quality",
+      "label": "Photo check by AI ({model})",
+      "fine": "No problems found.",
+      "byMeasured": "measured",
+      "byAi": "AI",
+      "decide": "Suggestions only. You decide whether the photo is good enough.",
+      "error": "Could not check the photo. Try again.",
+      "flag": {
+        "blurry": "Looks blurry",
+        "too_dark": "Too dark",
+        "too_bright": "Too bright",
+        "subject_unclear": "The work area is hard to see",
+        "obstructed": "Something is in the way",
+        "not_work_photo": "May not show the work",
+        "screen_or_print": "May be a photo of a screen or print"
+      }
+    },
+    "ask": {
+      "title": "Ask about your business",
+      "placeholder": "e.g. Which jobs are overdue?",
+      "ask": "Ask",
+      "label": "Answer by AI ({model})",
+      "sources": "Records used",
+      "check": "Check the linked records before relying on this answer.",
+      "error": "Could not answer. Try again."
+    },
+    "dispatch": {
+      "suggest": "Suggest who could go",
+      "basis": "From simple rules: clashes, time off, jobs that day, experience with this job type and distance. You choose.",
+      "notScheduled": "The job has no time yet, so clashes and workload are not checked.",
+      "busy": "not free",
+      "onLeave": "on time off",
+      "clashes": "already on {jobs}",
+      "jobsThatDay": "{count, plural, =0 {no other jobs that day} one {# other job that day} other {# other jobs that day}}",
+      "sameType": "{count, plural, one {did # like this} other {did # like this}} recently",
+      "skill": "has the skill",
+      "distance": "{km} km from their nearest job",
+      "assigned": "already on this job",
+      "pick": "Add",
+      "error": "Could not suggest anyone. Try again."
+    },
+    "anomalies": {
+      "title": "Worth a look",
+      "hint": "Unusual jobs and photos in this period.",
+      "look": "Look for unusual items",
+      "none": "Nothing unusual found.",
+      "notice": "Worth a look, not a finding. There is usually an ordinary reason; ask the people involved before drawing conclusions.",
+      "error": "Could not check. Try again.",
+      "kind": {
+        "took_much_longer": "Took {minutes} minutes; jobs of this type usually take about {usualMinutes} ({samples} jobs).",
+        "much_quicker": "Took {minutes} minutes; jobs of this type usually take about {usualMinutes} ({samples} jobs).",
+        "photo_far_from_site": "A photo's location is {km} km from the site.",
+        "photo_uploaded_late": "A photo reached WorkProof {hours} hours after the device says it was taken.",
+        "repeated_rework": "Sent back by the customer {rejections} times in this period."
+      }
+    }
   }
 }
