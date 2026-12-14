@@ -9,6 +9,8 @@ process.env.SESSION_SECRET ??= 'test-secret-test-secret-test-secret-123';
 // Emails are kept in memory so tests can follow verification and reset links.
 process.env.EMAIL_TRANSPORT ??= 'memory';
 process.env.PUSH_TRANSPORT ??= 'memory';
+// The fake push service the push tests subscribe to.
+process.env.PUSH_EXTRA_HOSTS ??= 'push.example.com';
 process.env.APP_URL ??= 'http://localhost:3000';
 process.env.RATE_LIMIT_SCALE ??= '1000';
 // Evidence files go to a throwaway folder (local storage driver).

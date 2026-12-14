@@ -67,6 +67,13 @@ const envSchema = z.object({
   VAPID_PRIVATE_KEY: z.string().optional(),
   /** Who the push services can contact about these alerts: mailto: or https: address. */
   VAPID_SUBJECT: z.string().default('mailto:support@workproof.local'),
+  /** Extra push service hosts to accept (comma-separated). Tests and private push servers only. */
+  PUSH_EXTRA_HOSTS: z.string().optional(),
+  /**
+   * Timed background work in this process: overdue sweeps, delivery retries and
+   * automation rules. With several API servers, leave it on in exactly one.
+   */
+  BACKGROUND_TASKS: z.enum(['on', 'off']).default('on'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 

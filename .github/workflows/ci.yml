@@ -77,6 +77,9 @@ jobs:
           pnpm --filter @workproof/db migrate:deploy
           pnpm --filter @workproof/db seed
 
+      - name: Every company table is under row-level security (owner role)
+        run: DATABASE_URL="$DIRECT_URL" pnpm --filter @workproof/db verify-restore
+
       - name: Test (includes RLS tenant-isolation tests against Postgres)
         run: pnpm test
 
@@ -96,3 +99,20 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  images:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web, worker]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build ${{ matrix.app }} image (not pushed)
+        run: >-
+          docker build -f infra/docker/${{ matrix.app }}.Dockerfile
+          --build-arg APP_URL=https://app.example.com
+          --build-arg API_URL=http://api:4000
+          -t workproof-${{ matrix.app }}:ci .

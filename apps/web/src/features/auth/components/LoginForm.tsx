@@ -16,13 +16,22 @@ interface MeLike {
   portal?: { customerId: string } | null;
 }
 
+/**
+ * Only paths on this site: "/x" yes; "//evil.com", "/\evil.com" (browsers read the
+ * backslash as a slash), "https://..." and spaces or control characters no.
+ */
+export function isSafeNext(next: string | null): next is string {
+  // eslint-disable-next-line no-control-regex
+  return !!next && /^\/(?![/\\])/.test(next) && !/[\\\u0000- \u007f]/.test(next);
+}
+
 /** Where to go after sign-in: the page they asked for, else their home. */
 export function afterSignIn(me: MeLike, next: string | null) {
   // Customers only have the portal, wherever the link pointed.
   if (!me.membership && me.portal) {
-    return next && next.startsWith('/portal') ? next : '/portal';
+    return isSafeNext(next) && /^\/portal(\/|\?|$)/.test(next) ? next : '/portal';
   }
-  if (next && next.startsWith('/') && !next.startsWith('//')) return next;
+  if (isSafeNext(next)) return next;
   return me.membership?.role.key === 'field_staff' ? '/staff' : '/app/overview';
 }
 

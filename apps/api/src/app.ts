@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errorHandler, notFoundHandler } from './common/errors/error-handler';
-import { logger } from './common/logger';
+import { logger, maskUrlTokens } from './common/logger';
 import { metricsEndpoint, recordMetrics } from './common/metrics';
 import { csrfOriginCheck } from './common/middleware/csrf';
 import { requestId } from './common/middleware/request-id';
@@ -25,6 +25,10 @@ export function createApp() {
     pinoHttp({
       logger,
       genReqId: (req) => req.id,
+      // Links that are their own key (approval, pay, calendar, invitation) never reach the logs.
+      serializers: {
+        req: (req: { url?: string }) => ({ ...req, url: maskUrlTokens(req.url) }),
+      },
       // spec §20: every request log carries request, tenant and actor ids.
       customProps: (req) => ({
         requestId: req.id,
