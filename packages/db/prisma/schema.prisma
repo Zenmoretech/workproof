@@ -57,6 +57,8 @@ model Tenant {
   projectSequence       Int          @default(1000) @map("project_sequence")
   /// Days to keep precise evidence locations before they are removed (spec §8).
   locationRetentionDays Int          @default(90) @map("location_retention_days")
+  /// AI features switched on (spec §16); each also needs the AI provider connected.
+  aiFeatures            String[]     @default(["report_summary"]) @map("ai_features")
   /// Why the company was suspended, by platform staff (F16).
   statusReason          String?      @map("status_reason")
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)

@@ -7,16 +7,17 @@ error, and the company's admins get a notification.
 
 Use **Try it / Send test** on the card after connecting.
 
-| Connection         | What it does in WorkProof                                                             | What the company needs                                           |
-| ------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| SMS                | Texts approval links, quotes and invoices to customers whose preferred contact is SMS | A Notify.lk or Twilio account                                    |
-| WhatsApp           | Same, for customers who prefer WhatsApp                                               | A WhatsApp Business (Cloud API) number and one approved template |
-| Stripe             | "Pay online" for invoices by card; payments are recorded automatically                | A Stripe account                                                 |
-| PayHere            | "Pay online" for invoices by card or bank (Sri Lanka); recorded automatically         | A PayHere merchant account                                       |
-| Payments (generic) | Records payments from any provider that signs messages the WorkProof way              | The provider's signing secret                                    |
-| Maps               | Puts new customer sites on the map from their address                                 | A Google Maps API key with the Geocoding API enabled             |
-| Calendar           | Lets each person subscribe to their jobs in Google, Outlook or Apple Calendar         | Nothing                                                          |
-| Accounting         | Downloads issued invoices in the Xero or QuickBooks import layout                     | Nothing (choose Xero or QuickBooks)                              |
+| Connection         | What it does in WorkProof                                                              | What the company needs                                           |
+| ------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| SMS                | Texts approval links, quotes and invoices to customers whose preferred contact is SMS  | A Notify.lk or Twilio account                                    |
+| WhatsApp           | Same, for customers who prefer WhatsApp                                                | A WhatsApp Business (Cloud API) number and one approved template |
+| Stripe             | "Pay online" for invoices by card; payments are recorded automatically                 | A Stripe account                                                 |
+| PayHere            | "Pay online" for invoices by card or bank (Sri Lanka); recorded automatically          | A PayHere merchant account                                       |
+| Payments (generic) | Records payments from any provider that signs messages the WorkProof way               | The provider's signing secret                                    |
+| Maps               | Puts new customer sites on the map from their address                                  | A Google Maps API key with the Geocoding API enabled             |
+| Calendar           | Lets each person subscribe to their jobs in Google, Outlook or Apple Calendar          | Nothing                                                          |
+| AI assistant       | Optional AI drafts and checks; each feature is switched on separately (see docs/ai.md) | An OpenAI or Anthropic API key                                   |
+| Accounting         | Downloads issued invoices in the Xero or QuickBooks import layout                      | Nothing (choose Xero or QuickBooks)                              |
 
 Customer texts are sent **in addition to** email, and only when the customer's
 record says "Preferred contact: SMS" or "WhatsApp" and has a phone number.

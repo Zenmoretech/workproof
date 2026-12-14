@@ -117,12 +117,14 @@ export const INTEGRATIONS = {
       { key: 'taxType', secret: false, optional: true },
     ],
   },
+  /** The company's own AI provider (spec §16). Kept under the key 'openai' for old connections. */
   openai: {
     category: 'ai',
     ready: true,
     fields: [
+      { key: 'aiService', secret: false, choices: ['openai', 'anthropic'], optional: true },
       { key: 'apiKey', secret: true },
-      { key: 'model', secret: false },
+      { key: 'model', secret: false, optional: true },
     ],
   },
 } as const satisfies Record<
@@ -175,6 +177,45 @@ export type AccountingExportQuery = z.infer<typeof accountingExportQuery>;
 // ---------------------------------------------------------------------------
 
 export const aiReportSummarySchema = z.object({ from: day, to: day });
+
+/**
+ * AI features a company can switch on one by one (spec §16). Every one is
+ * draft-only: a person confirms before anything is saved, sent or changed.
+ * `needsModel` ones send data to the company's AI provider; the others are
+ * rules that run inside WorkProof and send nothing out.
+ */
+export const AI_FEATURES = {
+  report_summary: { needsModel: true },
+  job_draft: { needsModel: true },
+  quote_suggest: { needsModel: true },
+  photo_check: { needsModel: true },
+  ask: { needsModel: true },
+  dispatch: { needsModel: false },
+  anomalies: { needsModel: false },
+} as const;
+export type AiFeature = keyof typeof AI_FEATURES;
+export const AI_FEATURE_KEYS = Object.keys(AI_FEATURES) as AiFeature[];
+export const AI_SERVICES = ['openai', 'anthropic'] as const;
+
+export const aiSettingsSchema = z.object({
+  features: z.array(z.enum(AI_FEATURE_KEYS as [AiFeature, ...AiFeature[]])).max(20),
+});
+const said = z.string().trim().min(3, 'too_short').max(2000, 'too_long');
+export const aiJobDraftSchema = z.object({ text: said });
+export const aiQuoteSuggestSchema = z.object({ text: said });
+export const aiAskSchema = z.object({
+  question: z.string().trim().min(3, 'too_short').max(300, 'too_long'),
+});
+export const aiDispatchSchema = z.object({ jobId: z.string().uuid() });
+export const aiAnomalyQuery = z
+  .object({ from: day, to: day })
+  .refine((q) => q.from <= q.to, { path: ['to'], message: 'date_range' })
+  .refine(
+    (q) =>
+      new Date(`${q.to}T00:00:00Z`).getTime() - new Date(`${q.from}T00:00:00Z`).getTime() <=
+      366 * 86_400_000,
+    { path: ['to'], message: 'range_too_long' },
+  );
 
 // ---------------------------------------------------------------------------
 // F16 platform

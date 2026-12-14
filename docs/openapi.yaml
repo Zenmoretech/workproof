@@ -3682,7 +3682,7 @@ paths:
       tags: [AI]
       operationId: postAiReportSummary
       summary: 'A draft summary of a period, labelled AI-generated, from figures only (report.read)'
-      description: 'Off until the company connects an AI key. The model sees only aggregate figures; every call is logged without content.'
+      description: 'On by default once the company connects an AI key (it can be switched off). The model sees only aggregate figures; every call is logged without content.'
       requestBody:
         required: true
         content: { application/json: { schema: { type: object } } }
@@ -3696,6 +3696,180 @@ paths:
                   type: object,
                   properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
                 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ai/settings:
+    get:
+      tags: [AI]
+      operationId: getAiSettings
+      summary: 'Which AI features are on, and whether an AI provider is connected'
+      description: 'Every feature starts off except the report summary. Features marked needsModel also need the company AI key.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [AI]
+      operationId: putAiSettings
+      summary: 'Switch AI features on or off (company.update)'
+      description: 'The full list of features to have on. Recorded in the activity log.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ai/job-draft:
+    post:
+      tags: [AI]
+      operationId: postAiJobDraft
+      summary: 'A draft job from a typed or spoken message (job.create)'
+      description: 'Nothing is saved. The customer, site and job type are matched to company records by WorkProof, never taken from the model.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /ai/quote-suggestion:
+    post:
+      tags: [AI]
+      operationId: postAiQuoteSuggestion
+      summary: 'Suggested quote lines (quote.create)'
+      description: 'Prices come only from the company own earlier quotes and invoices; new items have no price.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /ai/jobs/{jobId}/evidence/{evidenceId}/check:
+    post:
+      tags: [AI]
+      operationId: postAiPhotoCheck
+      summary: 'Photo quality flags for the inspector (evidence.read and approval.review or job.close)'
+      description: 'Brightness and sharpness measured by WorkProof plus the model view of a small copy. Changes nothing.'
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: evidenceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /ai/ask:
+    post:
+      tags: [AI]
+      operationId: postAiAsk
+      summary: 'Answer a question from the company data, citing records'
+      description: 'The model picks one lookup from a fixed list allowed by the person permissions; WorkProof runs it and returns the cited records with links.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /ai/dispatch-suggestion:
+    post:
+      tags: [AI]
+      operationId: postAiDispatchSuggestion
+      summary: 'Who could do a job, best first (job.assign)'
+      description: 'Simple rules inside WorkProof (clashes, time off, workload, experience, distance); nothing is sent to an AI provider and nobody is assigned.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ai/anomalies:
+    get:
+      tags: [AI]
+      operationId: getAiAnomalies
+      summary: 'Things worth a look in a period (report.read)'
+      description: 'Simple rules inside WorkProof. Neutral wording, never an accusation.'
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
   /company/subscription:

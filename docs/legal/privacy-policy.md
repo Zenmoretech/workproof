@@ -56,9 +56,11 @@ We do **not**:
 
 ### AI features
 
-AI features are **off by default**. A company can turn them on by connecting its own
-AI provider key. When they are on, the text or photo you send to an AI feature goes
-to that provider to produce a suggestion. AI suggestions are always shown as
+AI features are **off by default**. A company can switch each one on, and connect its
+own AI provider (OpenAI or Anthropic). When they are on, the text, question or photo
+you ask an AI feature about goes to that provider to produce a suggestion. What is
+sent for each feature is listed in docs/ai.md. If you speak instead of typing, your
+browser's own speech service turns your voice into text. AI suggestions are always shown as
 suggestions for a person to check, never as fact.
 **[LAWYER TO CONFIRM wording, and whether AI providers may keep the data; most
 business APIs do not train on it by default.]**

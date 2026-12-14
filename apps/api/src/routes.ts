@@ -7,7 +7,8 @@ import { customFieldsRouter } from './modules/custom-fields/custom-fields.routes
 import { expensesRouter } from './modules/expenses/expenses.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.routes';
-import { adminRouter, aiRouter } from './modules/platform/platform.routes';
+import { aiRouter } from './modules/ai/ai.routes';
+import { adminRouter } from './modules/platform/platform.routes';
 import {
   customerRequestsRouter,
   portalInvitationsRouter,

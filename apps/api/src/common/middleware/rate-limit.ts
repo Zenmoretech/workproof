@@ -95,4 +95,6 @@ export const RATE_LIMITS = {
   passwordReset: { max: 5, windowMs: 60 * 60_000 },
   uploadUrl: { max: 120, windowMs: 60_000 },
   publicLink: { max: 30, windowMs: 60_000 },
+  /** AI calls cost the company money: per person. */
+  ai: { max: 60, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, { max: number; windowMs: number }>;

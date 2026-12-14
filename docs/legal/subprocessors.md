@@ -30,16 +30,16 @@ account and keys** (Settings → Integrations). The company has its own contract
 each provider, and the provider processes the data under that contract. WorkProof
 only sends the data needed for the feature.
 
-| Service                                                  | Used for                                                 | Data sent                                                                                                 |
-| -------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Notify.lk** or **Twilio** (SMS)                        | Texting approval links, quotes and invoices to customers | Customer phone number, message text with a secure link                                                    |
-| **Meta WhatsApp Business (Cloud API)**                   | The same, by WhatsApp                                    | Customer phone number, message text with a secure link                                                    |
-| **Stripe**                                               | Online invoice payment                                   | Invoice number, amount, currency, customer email; card details go straight to Stripe                      |
-| **PayHere**                                              | Online invoice payment (Sri Lanka)                       | Invoice number, amount, currency, customer name, email, phone, billing address                            |
-| **Google Maps Platform (Geocoding API)**                 | Putting customer sites on the map                        | Site address                                                                                              |
-| **OpenAI** (or another AI provider the company connects) | Optional AI suggestions (off by default)                 | The text or photo the user asks the AI feature to look at                                                 |
-| **Calendar apps** (Google, Outlook, Apple)               | Showing a person's own jobs in their calendar            | Job title, time, site address (never site access notes); fetched by the calendar app using a private link |
-| **Xero / QuickBooks** (file export only)                 | Importing invoices into accounting                       | Nothing is sent; the company downloads a file and imports it itself                                       |
+| Service                                                            | Used for                                                 | Data sent                                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Notify.lk** or **Twilio** (SMS)                                  | Texting approval links, quotes and invoices to customers | Customer phone number, message text with a secure link                                                    |
+| **Meta WhatsApp Business (Cloud API)**                             | The same, by WhatsApp                                    | Customer phone number, message text with a secure link                                                    |
+| **Stripe**                                                         | Online invoice payment                                   | Invoice number, amount, currency, customer email; card details go straight to Stripe                      |
+| **PayHere**                                                        | Online invoice payment (Sri Lanka)                       | Invoice number, amount, currency, customer name, email, phone, billing address                            |
+| **Google Maps Platform (Geocoding API)**                           | Putting customer sites on the map                        | Site address                                                                                              |
+| **OpenAI** or **Anthropic** (the AI provider the company connects) | Optional AI suggestions (off by default)                 | The text or photo the user asks the AI feature to look at                                                 |
+| **Calendar apps** (Google, Outlook, Apple)                         | Showing a person's own jobs in their calendar            | Job title, time, site address (never site access notes); fetched by the calendar app using a private link |
+| **Xero / QuickBooks** (file export only)                           | Importing invoices into accounting                       | Nothing is sent; the company downloads a file and imports it itself                                       |
 
 **[LAWYER TO CONFIRM]** whether the services in table B should be treated as the
 company's own processors (as drafted above) or as our subprocessors.
