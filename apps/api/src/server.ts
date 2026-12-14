@@ -2,6 +2,7 @@ import { prisma } from '@workproof/db';
 import { createApp } from './app';
 import { logger } from './common/logger';
 import { env } from './config/env';
+import { startAutomations } from './modules/automation/automation.engine';
 import { startSweeps } from './modules/notifications/sweep';
 
 const server = createApp().listen(env.API_PORT, () => {
@@ -17,6 +18,8 @@ server.keepAliveTimeout = 65_000;
 
 // Overdue-job notifications and email retries (spec §17).
 startSweeps();
+// Workflow automation rules (spec §17): new events are picked up every few seconds.
+startAutomations();
 
 function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down');

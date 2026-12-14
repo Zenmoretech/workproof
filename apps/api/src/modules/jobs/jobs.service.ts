@@ -26,10 +26,11 @@ import {
 } from '../approvals/approvals.service';
 import * as auditLog from '../audit/audit.service';
 import {
-  deliverEmails,
+  deliverNotifications,
   queueNotifications,
   type NotificationPayload,
 } from '../notifications/notifications.service';
+import { checkValues } from '../custom-fields/custom-fields.service';
 import { assertNoUnexplainedConflicts, findConflicts, hasWarnings } from '../scheduling/conflicts';
 import { factsOf, isOverdue, personIds, toJobDto, toJobSummaryDto } from './jobs.mapper';
 import { EDITABLE, WORKING, assertTransition, jobScope } from './jobs.policy';
@@ -236,7 +237,15 @@ export async function duplicate(ctx: Ctx, id: string) {
   });
 }
 
-export async function create(ctx: Ctx, input: CreateJobInput) {
+/**
+ * `requireFields`: every required custom field needs an answer. Off for work the
+ * system creates on its own (service plan visits), which nobody fills in.
+ */
+export async function create(
+  ctx: Ctx,
+  input: CreateJobInput,
+  opts: { requireFields: boolean } = { requireFields: true },
+) {
   const { auth } = ctx;
   await assertCanAddJob(auth.tenantId);
   if (input.assigneeIds?.length && !auth.permissions.has('job.assign')) throw AppError.forbidden();
@@ -312,6 +321,16 @@ export async function create(ctx: Ctx, input: CreateJobInput) {
       assertNoUnexplainedConflicts(warnings, input.overrideReason);
     }
 
+    const customFields = await checkValues(
+      tx,
+      'JOB',
+      input.customFields,
+      {},
+      {
+        requireAll: opts.requireFields,
+      },
+    );
+
     const status: JobStatus = start ? (assigneeIds.length ? 'ASSIGNED' : 'SCHEDULED') : 'DRAFT';
     const job = await tx.job.create({
       data: {
@@ -337,6 +356,7 @@ export async function create(ctx: Ctx, input: CreateJobInput) {
         requiredEvidence: (input.requiredEvidence ??
           (jobType?.requiredEvidence as Prisma.InputJsonValue | undefined) ??
           []) as Prisma.InputJsonValue,
+        customFields,
         createdBy: auth.userId,
         assignments: {
           create: assigneeIds.map((userId) => ({
@@ -383,7 +403,7 @@ export async function create(ctx: Ctx, input: CreateJobInput) {
     });
     return { id: job.id, emails };
   });
-  await deliverEmails(auth.tenantId, emails);
+  await deliverNotifications(auth.tenantId, emails);
   return get(auth, id);
 }
 
@@ -444,6 +464,13 @@ export async function update(ctx: Ctx, id: string, input: UpdateJobInput) {
     set('billable', input.billable, job.billable);
     set('approvalPolicy', input.approvalPolicy, job.approvalPolicy);
     set('requiredEvidence', input.requiredEvidence, job.requiredEvidence);
+    if (input.customFields !== undefined) {
+      set(
+        'customFields',
+        await checkValues(tx, 'JOB', input.customFields, job.customFields, { requireAll: true }),
+        job.customFields,
+      );
+    }
 
     // Rescheduling.
     let rescheduled = false;
@@ -520,7 +547,7 @@ export async function update(ctx: Ctx, id: string, input: UpdateJobInput) {
       excludeUserId: auth.userId,
     });
   });
-  await deliverEmails(auth.tenantId, emails);
+  await deliverNotifications(auth.tenantId, emails);
   return get(auth, id);
 }
 
@@ -620,7 +647,7 @@ export async function setAssignees(ctx: Ctx, id: string, input: AssignmentInput)
       excludeUserId: auth.userId,
     });
   });
-  await deliverEmails(auth.tenantId, emails);
+  await deliverNotifications(auth.tenantId, emails);
   return get(auth, id);
 }
 
@@ -774,7 +801,7 @@ export async function transition(ctx: Ctx, id: string, input: TransitionInput) {
     }
     return [];
   });
-  await deliverEmails(auth.tenantId, emails);
+  await deliverNotifications(auth.tenantId, emails);
   if (approvalFx) await sendAfterCommit(auth.tenantId, approvalFx);
   return get(auth, id);
 }
@@ -910,7 +937,7 @@ export async function addComment(
       excludeUserId: auth.userId,
     });
   });
-  await deliverEmails(auth.tenantId, emails);
+  await deliverNotifications(auth.tenantId, emails);
   return listComments(auth, id);
 }
 

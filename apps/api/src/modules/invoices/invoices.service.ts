@@ -19,7 +19,7 @@ import { decodeCursor, toCursorPage } from '../../common/http/pagination';
 import { activeMembersWith } from '../../common/members';
 import type { AuthContext } from '../../types/express';
 import { jobScope } from '../jobs/jobs.policy';
-import { deliverEmails, queueNotifications } from '../notifications/notifications.service';
+import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 import {
   activeCustomer,
   audit,
@@ -489,7 +489,7 @@ export async function recordPayment(ctx: Ctx, id: string, input: RecordPaymentIn
       return dto(tx, auth, id);
     }),
   );
-  await deliverEmails(auth.tenantId, ids);
+  await deliverNotifications(auth.tenantId, ids);
   if (mail) await mailer.send(mail).catch(() => undefined);
   return result;
 }

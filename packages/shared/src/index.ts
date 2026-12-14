@@ -23,3 +23,5 @@ export * from './schemas/finance';
 export * from './schemas/platform';
 export * from './schemas/project';
 export * from './schemas/portal';
+export * from './schemas/custom-field';
+export * from './schemas/automation';

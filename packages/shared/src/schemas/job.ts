@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { JOB_PRIORITIES, JOB_STATUSES } from '../constants/statuses';
+import { customFieldValuesSchema } from './custom-field';
 
 /** F5 job management, F7 scheduling request shapes (spec §6.4, §6.5, §7, Appendix A). */
 
@@ -62,6 +63,8 @@ export const createJobSchema = z
     requiredEvidence: requiredEvidenceSchema.optional(),
     assigneeIds: z.array(z.string().uuid()).max(20).optional(),
     tasks: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+    /** Answers to the company's own job fields (spec §9). */
+    customFields: customFieldValuesSchema.optional(),
     /** Accept schedule clashes or out-of-hours work, with the reason recorded. */
     overrideReason: reasonText.optional(),
   })
@@ -85,6 +88,7 @@ export const updateJobSchema = z
     billable: z.boolean(),
     approvalPolicy: z.enum(APPROVAL_POLICIES),
     requiredEvidence: requiredEvidenceSchema,
+    customFields: customFieldValuesSchema,
     overrideReason: reasonText,
     version: z.number().int().min(1),
   })

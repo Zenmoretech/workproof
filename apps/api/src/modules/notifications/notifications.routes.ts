@@ -3,7 +3,10 @@ import { z } from 'zod';
 import {
   notificationListQuery,
   notificationPreferencesSchema,
+  pushSubscriptionSchema,
+  pushUnsubscribeSchema,
   type NotificationPreferencesInput,
+  type PushSubscriptionInput,
 } from '@workproof/shared';
 import { paginated } from '../../common/http/pagination';
 import { ok } from '../../common/http/response';
@@ -52,6 +55,41 @@ notificationsRouter.put(
       res,
       await service.savePreferences(req.auth!, req.valid!.body as NotificationPreferencesInput),
     ),
+);
+
+// Phone and browser alerts (spec §17 push channel): this person's own devices.
+notificationsRouter.get('/push', async (req: Request, res: Response) =>
+  ok(req, res, await service.pushSettings(req.auth!)),
+);
+
+notificationsRouter.post(
+  '/push/subscriptions',
+  validate({ body: pushSubscriptionSchema }),
+  async (req: Request, res: Response) =>
+    ok(
+      req,
+      res,
+      await service.subscribePush(
+        req.auth!,
+        req.valid!.body as PushSubscriptionInput,
+        req.get('user-agent'),
+      ),
+    ),
+);
+
+notificationsRouter.delete(
+  '/push/subscriptions',
+  validate({ body: pushUnsubscribeSchema }),
+  async (req: Request, res: Response) =>
+    ok(
+      req,
+      res,
+      await service.unsubscribePush(req.auth!, (req.valid!.body as { endpoint: string }).endpoint),
+    ),
+);
+
+notificationsRouter.post('/push/test', async (req: Request, res: Response) =>
+  ok(req, res, await service.sendTestPush(req.auth!)),
 );
 
 notificationsRouter.post(

@@ -7,7 +7,7 @@ import { activeMembersWith } from '../../common/members';
 import type { PortalContext } from '../../types/express';
 import { formatInvoiceNumber, displayStatus } from '../invoices/invoices.service';
 import { money, today } from '../invoices/documents';
-import { deliverEmails, queueNotifications } from '../notifications/notifications.service';
+import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 import { formatQuoteNumber } from '../quotes/quotes.service';
 
 /**
@@ -366,6 +366,6 @@ export async function createRequest(p: P, input: CustomerRequestInput, requestId
     });
     return { dto: requestDto(row), ids };
   });
-  await deliverEmails(p.tenantId, ids);
+  await deliverNotifications(p.tenantId, ids);
   return dto;
 }

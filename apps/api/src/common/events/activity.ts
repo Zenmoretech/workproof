@@ -1,5 +1,6 @@
 import type { Prisma, TenantTx } from '@workproof/db';
-import type { ActivitySource } from '@workproof/shared';
+import { AUTOMATION_TRIGGERS, type ActivitySource } from '@workproof/shared';
+import { writeOutbox } from './outbox';
 
 export interface ActivityInput {
   tenantId: string;
@@ -21,6 +22,11 @@ export interface ActivityInput {
   /** Set only on a correction record: the event it corrects. */
   correctsEventId?: string;
   requestId?: string;
+  /**
+   * Set on changes an automation rule made: they never start rules themselves,
+   * so rules cannot trigger each other in a loop (spec §17).
+   */
+  fromAutomation?: boolean;
 }
 
 export const REDACTED = '[redacted]';
@@ -63,7 +69,7 @@ const json = (v: Prisma.InputJsonValue | undefined) =>
  * updates from any role. Mistakes are fixed with a correction record.
  */
 export async function recordActivity(tx: TenantTx, a: ActivityInput) {
-  return tx.activityEvent.create({
+  const event = await tx.activityEvent.create({
     data: {
       tenantId: a.tenantId,
       actorId: a.actorId,
@@ -78,5 +84,32 @@ export async function recordActivity(tx: TenantTx, a: ActivityInput) {
       correctsEventId: a.correctsEventId,
       requestId: a.requestId,
     },
+  });
+  if (!a.fromAutomation && Object.prototype.hasOwnProperty.call(AUTOMATION_TRIGGERS, a.action)) {
+    await queueForAutomation(tx, a, event.id);
+  }
+  return event;
+}
+
+/**
+ * Workflow automation (spec §17): an event that can start a rule is written to
+ * the outbox in the same transaction, but only when the company has a switched-on
+ * rule for it. The automation runner picks it up after the change commits.
+ */
+async function queueForAutomation(tx: TenantTx, a: ActivityInput, activityId: string) {
+  const rules = await tx.automationRule.count({ where: { trigger: a.action, enabled: true } });
+  if (rules === 0) return;
+  const after = a.after && typeof a.after === 'object' && !Array.isArray(a.after) ? a.after : {};
+  await writeOutbox(tx, {
+    type: a.action,
+    tenantId: a.tenantId,
+    payload: {
+      activityId,
+      entityType: a.entityType,
+      entityId: a.entityId,
+      actorId: a.actorId,
+      after: redact(after) as Prisma.InputJsonObject,
+    },
+    requestId: a.requestId,
   });
 }

@@ -23,6 +23,8 @@ export const ACTIVITY_ENTITY_TYPES = [
   'integration',
   'project',
   'service_plan',
+  'custom_field',
+  'automation_rule',
 ] as const;
 
 const isoDate = z.iso.datetime({ offset: true });

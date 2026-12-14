@@ -84,6 +84,7 @@ export function toJobDto(job: JobDetailRow, names: Names, auth: AuthContext) {
     billable: job.billable,
     approvalPolicy: job.approvalPolicy,
     requiredEvidence: job.requiredEvidence,
+    customFields: (job.customFields ?? {}) as Record<string, string | number | boolean>,
     statusReason: job.statusReason,
     createdBy: job.createdBy ? { id: job.createdBy, name: names.get(job.createdBy) ?? null } : null,
     createdAt: job.createdAt.toISOString(),

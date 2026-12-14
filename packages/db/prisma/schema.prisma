@@ -88,6 +88,8 @@ model Tenant {
   portalAccounts          PortalAccount[]
   customerRequests        CustomerRequest[]
   timeOff                 TimeOff[]
+  customFields            CustomField[]
+  automationRules         AutomationRule[]
 
   @@map("tenants")
 }
@@ -113,11 +115,12 @@ model User {
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  memberships      Membership[]
-  portalAccounts   PortalAccount[]
-  sessions         Session[]
-  tokens           UserToken[]
-  legalAcceptances LegalAcceptance[]
+  memberships       Membership[]
+  portalAccounts    PortalAccount[]
+  sessions          Session[]
+  tokens            UserToken[]
+  legalAcceptances  LegalAcceptance[]
+  pushSubscriptions PushSubscription[]
 
   @@map("users")
 }
@@ -336,6 +339,8 @@ model Customer {
   status           RecordStatus    @default(ACTIVE)
   /// Set when personal details were removed on request; the record and its history stay.
   anonymizedAt     DateTime?       @map("anonymized_at") @db.Timestamptz(6)
+  /// Answers to the company's own customer fields (spec §9), keyed by field key.
+  customFields     Json            @default("{}") @map("custom_fields")
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -649,6 +654,8 @@ model Job {
   checklistTemplateId String?        @map("checklist_template_id") @db.Uuid
   /// Copied from the job type when the job is created, then owned by the job.
   requiredEvidence    Json           @default("[]") @map("required_evidence")
+  /// Answers to the company's own job fields (spec §9), keyed by field key.
+  customFields        Json           @default("{}") @map("custom_fields")
   /// Why the job is on hold, cancelled or sent back for rework.
   statusReason        String?        @map("status_reason")
   createdBy           String?        @map("created_by") @db.Uuid
@@ -1593,4 +1600,119 @@ model TimeOff {
   @@index([tenantId, userId, startsOn])
   @@index([tenantId, startsOn, endsOn])
   @@map("time_off")
+}
+
+/// One browser or phone that receives push notifications (spec §17). It belongs to
+/// the person, not a company: like sessions, it has no row-level security and every
+/// query names the person.
+model PushSubscription {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+enum CustomFieldEntity {
+  JOB
+  CUSTOMER
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  BOOLEAN
+}
+
+/// A company's own field on jobs or customers (spec §9: text, number, date,
+/// select, boolean; no scripts). Answers live in the record's custom_fields JSON.
+model CustomField {
+  id         String            @id @default(uuid()) @db.Uuid
+  tenantId   String            @map("tenant_id") @db.Uuid
+  entity     CustomFieldEntity
+  /// Stable machine name, e.g. "meter_reading". Never changes once made.
+  key        String
+  label      String
+  fieldType  CustomFieldType   @map("field_type")
+  /// The choices of a SELECT field.
+  options    Json              @default("[]")
+  required   Boolean           @default(false)
+  helpText   String?           @map("help_text")
+  sortOrder  Int               @default(0) @map("sort_order")
+  archivedAt DateTime?         @map("archived_at") @db.Timestamptz(6)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, entity, key])
+  @@index([tenantId, entity, sortOrder])
+  @@map("custom_fields")
+}
+
+/// "When this happens, if these are true, do these" (spec §17 automation rule model).
+/// Triggers, conditions and actions come from fixed lists: no code, no web requests.
+model AutomationRule {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  name       String
+  trigger    String
+  conditions Json      @default("[]")
+  actions    Json      @default("[]")
+  enabled    Boolean   @default(true)
+  createdBy  String?   @map("created_by") @db.Uuid
+  runCount   Int       @default(0) @map("run_count")
+  lastRunAt  DateTime? @map("last_run_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  runs   AutomationRun[]
+
+  @@index([tenantId, trigger, enabled])
+  @@map("automation_rules")
+}
+
+enum AutomationRunStatus {
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+/// One rule run for one event: the execution history. (rule, event) is unique, so an
+/// event never runs the same rule twice.
+model AutomationRun {
+  id            String              @id @default(uuid()) @db.Uuid
+  tenantId      String              @map("tenant_id") @db.Uuid
+  ruleId        String              @map("rule_id") @db.Uuid
+  /// The outbox event that started it.
+  eventId       String              @map("event_id") @db.Uuid
+  trigger       String
+  entityType    String              @map("entity_type")
+  entityId      String              @map("entity_id") @db.Uuid
+  status        AutomationRunStatus
+  attempts      Int                 @default(1)
+  /// What each action did, or why the run was skipped.
+  results       Json                @default("[]")
+  error         String?
+  nextAttemptAt DateTime?           @map("next_attempt_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rule AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, eventId])
+  @@index([tenantId, status, nextAttemptAt])
+  @@index([ruleId, createdAt])
+  @@map("automation_runs")
 }

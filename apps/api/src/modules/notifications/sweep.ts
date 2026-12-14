@@ -5,7 +5,12 @@ import { logger } from '../../common/logger';
 import { retryThumbnails } from '../evidence/thumbnails';
 import { generateDue } from '../recurring/recurring.service';
 import { retryEvents } from '../integrations/integrations.service';
-import { deliverEmails, queueNotifications, retryFailedEmails } from './notifications.service';
+import { retryAutomations } from '../automation/automation.engine';
+import {
+  deliverNotifications,
+  queueNotifications,
+  retryFailedDeliveries,
+} from './notifications.service';
 
 /**
  * Periodic work that is not caused by a request (spec §17):
@@ -63,10 +68,12 @@ export async function runSweeps(opts: { now?: Date; tenantIds?: string[] } = {})
         }
         return ids;
       });
-      await deliverEmails(tenantId, emails);
-      await retryFailedEmails(tenantId);
+      await deliverNotifications(tenantId, emails);
+      await retryFailedDeliveries(tenantId);
       // Failed provider events (webhooks) get another go once their wait is over.
       await retryEvents(tenantId);
+      // Failed automation runs get another go; old run history is cleared.
+      await retryAutomations(tenantId, now);
       // Service plans: create visits up to two weeks ahead.
       await generateDue(tenantId, now);
       // Evidence thumbnails that were not made right after upload.

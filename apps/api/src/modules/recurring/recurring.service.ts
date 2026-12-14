@@ -386,6 +386,7 @@ export async function generatePlan(tenantId: string, planId: string, now = new D
           // Visits follow the agreed plan; any clash is still recorded on the job.
           overrideReason: `Service plan: ${plan.title}`.slice(0, 1000),
         },
+        { requireFields: false },
       )) as { id: string };
       await withTenant(tenantId, (tx) =>
         tx.job.update({ where: { id: job.id }, data: { recurringJobId: planId } }),
