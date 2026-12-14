@@ -64,13 +64,21 @@ Keep 30 daily, 12 monthly. Use a lifecycle rule on the backup bucket to expire o
    ```
 4. If the evidence bucket must go back too, restore object versions to the same
    timestamp as the dump.
-5. Start `api` and `worker`. Check:
+5. Check the copy before anyone is let in (as the owner login):
+   ```bash
+   DATABASE_URL="$DIRECT_URL" pnpm --filter @workproof/db verify-restore
+   ```
+   It checks every migration is applied, every company table is under row-level
+   security, the app role cannot bypass it, and prints row counts to compare with
+   the source (run it on the source too, before the backup).
+6. Start `api` and `worker`. Check:
    - `GET /api/v1/health` answers `ok`;
    - sign in as a test company and open a job with photos;
    - the company activity log shows the last changes before the backup;
    - the RLS check: `pnpm --filter @workproof/db test` against the restored copy
      (a staging copy, never production).
-6. Write down how long it took and anything that went wrong. Update this page.
+7. Write down how long it took and anything that went wrong in the drill record
+   below. Update this page.
 
 ## Restoring one company only
 
@@ -84,3 +92,13 @@ the company's activity log by the platform admin's support access (spec §16).
 - An alert when no new file arrives in `s3://$BACKUP_BUCKET/db/` for 26 hours.
 - `GET /metrics` (with `METRICS_TOKEN`) for API error rates and latency.
 - Sentry (or the chosen error tracker) for exceptions.
+
+## Drill record
+
+Practise on staging before the pilot, then every 3 months. A drill is done when the
+restored copy passes `verify-restore` and the checks in step 6.
+
+| Date        | Who       | Backup used (time)                             | Time to restore | verify-restore                                                  | Problems and fixes                                                                                                                                                                                                           |
+| ----------- | --------- | ---------------------------------------------- | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14 Dec 2026 | developer | local test database (no pg_dump on the laptop) | n/a             | PASS: 15 migrations, 36 company tables under RLS, app role safe | The check first flagged 5 tables outside RLS; all are the documented exceptions (looked up before a company is known, or platform-only) and were added to its list. A real dump-and-restore drill is still to do on staging. |
+|             |           |                                                |                 |                                                                 |                                                                                                                                                                                                                              |

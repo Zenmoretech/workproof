@@ -30,7 +30,8 @@ Only the latest release on `main` receives security fixes during the MVP.
    within the legal time limits.
 6. **Review**: write up the cause and the follow-up actions.
 
-The full runbook (owners, contacts, break-glass access) is written before production launch.
+The full runbook is docs/runbooks/incident-response.md (fill in its contacts before launch).
+The pre-launch security review and its fixes are in docs/security-review.md.
 
 ## How the code protects data
 
