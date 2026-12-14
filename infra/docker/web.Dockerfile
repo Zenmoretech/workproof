@@ -9,21 +9,25 @@
 # (API forwarding and the security policy), so pass them as build arguments.
 
 FROM node:22-slim AS base
-RUN corepack enable
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && corepack enable
 WORKDIR /repo
 
 FROM base AS build
 ARG APP_URL
 ARG API_URL
 ARG STORAGE_PUBLIC_ORIGIN
-ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1 \
+# NODE_ENV=production is set only for the build step: set before "pnpm install" it
+# would skip the dev packages the build needs (TypeScript, Tailwind).
+ENV NEXT_TELEMETRY_DISABLED=1 \
     APP_URL=$APP_URL \
     API_URL=$API_URL \
     STORAGE_PUBLIC_ORIGIN=$STORAGE_PUBLIC_ORIGIN
 COPY . .
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @workproof/web build
+RUN NODE_ENV=production pnpm --filter @workproof/web build
 
 FROM base AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
