@@ -52,6 +52,8 @@ export interface Payment {
 }
 
 export interface Invoice extends DocBase {
+  /** The customer pay page, when the company takes payments online and something is owed. */
+  payUrl?: string | null;
   status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'VOID' | 'OVERDUE';
   customer: { id: string; name: string; billingAddress?: string | null };
   job: { id: string; number: string; title: string } | null;

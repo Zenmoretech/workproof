@@ -33,12 +33,15 @@ test.describe('reports', () => {
     await page.goto('/app/settings/integrations');
     const card = (name: string) =>
       page.getByTestId('integration').filter({ has: page.getByRole('heading', { name }) });
-    // Maps, not payments: the payment test in invoice-payment.spec.ts sets its own secret.
-    await apiCall(page, 'PUT', '/integrations/maps', {
-      values: { apiKey: 'maps_e2e_secret_value' },
+    // Email: stored only, never called. (Payments has its own test; Maps would call Google.)
+    await apiCall(page, 'PUT', '/integrations/email', {
+      values: {
+        smtpUrl: 'smtp://user:mail_e2e_secret_value@mail.example.com',
+        fromAddress: 'jobs@example.com',
+      },
     });
     await page.reload();
-    await expect(card('Maps').getByText('Connected', { exact: true })).toBeVisible();
-    await expect(page.getByText('maps_e2e_secret_value')).toHaveCount(0);
+    await expect(card('Email').getByText('Connected', { exact: true })).toBeVisible();
+    await expect(page.getByText('mail_e2e_secret_value')).toHaveCount(0);
   });
 });

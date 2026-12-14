@@ -113,6 +113,8 @@ export interface PortalInvoice {
   terms: string | null;
   job: string | null;
   lines: PortalLine[];
+  /** The pay page, when the company takes payments online and something is owed. */
+  payPath: string | null;
 }
 
 export interface PortalPayment {

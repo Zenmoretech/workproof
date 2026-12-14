@@ -1595,6 +1595,20 @@
       "blocked": "Alerts are blocked for this site in your browser settings. Allow notifications there, then try again.",
       "unsupported": "This browser cannot show alerts. On iPhone, add WorkProof to your Home Screen first.",
       "failed": "Alerts could not be turned on. Please try again."
+    },
+    "calendarFeed": {
+      "title": "My jobs in my own calendar",
+      "description": "Make a private link and add it to Google Calendar, Outlook or Apple Calendar. Your jobs appear there and update by themselves.",
+      "address": "Your private calendar link",
+      "howTo": "Google Calendar: Other calendars > + > From URL. Outlook: Add calendar > Subscribe from web. iPhone: Settings > Calendar > Accounts > Add subscribed calendar.",
+      "keepPrivate": "Anyone with this link can see your jobs. It is shown only once; make a new one if it gets out.",
+      "isOn": "Your calendar link is on. Make a new one to see it again (the old one stops working).",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "newAddress": "Make a new link",
+      "turnOn": "Make my calendar link",
+      "turnOff": "Turn off",
+      "failed": "That did not work. Try again."
     }
   },
   "admin": {
@@ -1850,7 +1864,9 @@
       "heading": "Invoice {number}",
       "issuedOn": "Issued {date}",
       "dueOn": "Due {date}",
-      "billTo": "Bill to"
+      "billTo": "Bill to",
+      "payLink": "Pay online link",
+      "payLinkHint": "The customer can pay by card here. It is already in the invoice email and text; copy it to send another way."
     },
     "lines": {
       "title": "Items",
@@ -1898,7 +1914,7 @@
   "integrations": {
     "title": "Integrations",
     "description": "Connect outside services. Secret keys are stored encrypted and never shown again.",
-    "webhookNote": "Payment providers must sign each message. Unsigned or old messages are refused.",
+    "webhookNote": "Payment providers must sign each message. Unsigned or old messages are refused. Paste the address shown on the card into the provider's webhook settings.",
     "connect": "Connect",
     "update": "Change settings",
     "save": "Save",
@@ -1918,17 +1934,21 @@
       "maps": "Maps",
       "calendar": "Calendar",
       "accounting": "Accounting",
-      "openai": "AI assistant"
+      "openai": "AI assistant",
+      "stripe": "Stripe (cards)",
+      "payhere": "PayHere (cards, Sri Lanka)"
     },
     "about": {
       "email": "Send emails from your own mail server.",
-      "payments": "Record payments automatically when your payment provider confirms them.",
-      "whatsapp": "Send job updates on WhatsApp.",
-      "sms": "Send job updates by text message.",
-      "maps": "Show job sites on a map.",
-      "calendar": "Copy jobs to an outside calendar.",
-      "accounting": "Send invoices and payments to your accounting system.",
-      "openai": "Write draft report summaries with AI. A person always reviews them."
+      "payments": "Record payments automatically when another payment provider confirms them (signed messages).",
+      "whatsapp": "Send approval links, quotes and invoices on WhatsApp to customers who prefer it. Needs one approved message template with a single variable.",
+      "sms": "Send approval links, quotes and invoices by text to customers who prefer SMS.",
+      "maps": "Put new customer sites on the map from their address (Google Maps).",
+      "calendar": "Let each person see their jobs in Google Calendar, Outlook or Apple Calendar.",
+      "accounting": "Download issued invoices in the import layout of Xero or QuickBooks.",
+      "openai": "Write draft report summaries with AI. A person always reviews them.",
+      "stripe": "Customers pay invoices by card on a Stripe page. Payments are recorded automatically.",
+      "payhere": "Customers pay invoices by card or bank on a PayHere page. Payments are recorded automatically."
     },
     "field": {
       "smtpUrl": "Mail server address",
@@ -1942,12 +1962,47 @@
       "clientId": "Client id",
       "clientSecret": "Client secret",
       "accountId": "Account id",
-      "model": "Model"
+      "model": "Model",
+      "secretKey": "Secret key",
+      "merchantId": "Merchant id",
+      "merchantSecret": "Merchant secret",
+      "mode": "Mode",
+      "templateName": "Template name",
+      "templateLanguage": "Template language code (for example en)",
+      "service": "Text message service",
+      "salesAccount": "Sales account code",
+      "taxType": "Tax type or code",
+      "format": "Accounting software"
     },
     "status": {
       "CONNECTED": "Connected",
       "ERROR": "Problem",
       "DISCONNECTED": "Not connected"
+    },
+    "tryWorked": "It works.",
+    "tryFailed": "It did not work: {error}",
+    "calendarHint": "Each person turns on their own calendar link on their profile or notification settings page.",
+    "nothingToFill": "Nothing to fill in. Switching it on lets each person make a private calendar link.",
+    "optional": "(optional)",
+    "switchOn": "Switch on",
+    "testPhone": "Send a test to (phone)",
+    "sendTest": "Send test",
+    "tryIt": "Try it",
+    "choice": {
+      "sandbox": "Sandbox (testing)",
+      "live": "Live",
+      "notifylk": "Notify.lk",
+      "twilio": "Twilio",
+      "xero": "Xero",
+      "quickbooks": "QuickBooks"
+    },
+    "export": {
+      "title": "Download invoices for your accounts",
+      "from": "From",
+      "to": "To",
+      "format": "Format",
+      "download": "Download file",
+      "hint": "Issued invoices, one row per line. In Xero: Business > Invoices > Import. In QuickBooks: New > Import invoices."
     }
   },
   "modules": {
@@ -2344,7 +2399,8 @@
       "due": "Due {day}",
       "balance": "{amount} due",
       "tax": "Tax",
-      "paid": "Paid"
+      "paid": "Paid",
+      "payOnline": "Pay online"
     },
     "payments": {
       "title": "Payments",
@@ -2574,5 +2630,26 @@
       "people": "{count, plural, one {# person} other {# people}}",
       "nothingChanged": "This was only a test: nothing was changed or sent."
     }
+  },
+  "pay": {
+    "invalidTitle": "This payment link does not work",
+    "invalidBody": "Check that you used the whole link, or ask the company for a new one.",
+    "title": "Invoice {number}",
+    "due": "due {day}",
+    "thanksPending": "Thank you. Your payment is being confirmed; this page will show it as paid in a moment.",
+    "cancelled": "The payment was cancelled. Nothing was charged.",
+    "paid": "This invoice is paid. Thank you.",
+    "lines": "What the invoice is for",
+    "item": "Item",
+    "amount": "Amount",
+    "total": "Total",
+    "paidSoFar": "Paid so far",
+    "balance": "Left to pay",
+    "payNow": "Pay {amount} now",
+    "opening": "Opening the payment page…",
+    "viaStripe": "You will pay on Stripe's secure page. Your card details are not shared with the company.",
+    "viaPayHere": "You will pay on PayHere's secure page. Your card details are not shared with the company.",
+    "notOnline": "This invoice cannot be paid online. Contact the company to pay.",
+    "failed": "The payment page could not be opened. Try again later."
   }
 }

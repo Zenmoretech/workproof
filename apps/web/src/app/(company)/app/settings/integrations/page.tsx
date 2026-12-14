@@ -24,7 +24,8 @@ export default async function IntegrationsPage() {
       </div>
       <IntegrationsManager
         items={items}
-        paymentWebhookUrl={`${site}/api/v1/integrations/webhooks/payments/${me.activeTenant.id}`}
+        webhookBase={`${site}/api/v1/integrations/webhooks`}
+        tenantId={me.activeTenant.id}
       />
       <p className="text-xs text-muted-foreground">{t('webhookNote')}</p>
     </div>

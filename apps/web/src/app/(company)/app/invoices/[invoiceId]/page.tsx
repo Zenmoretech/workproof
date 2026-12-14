@@ -62,6 +62,20 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
             </Link>
           )}
         </div>
+        {invoice.payUrl && (
+          <section
+            className="space-y-2 rounded-xl border bg-card shadow-card p-4"
+            aria-labelledby="pay-link-heading"
+          >
+            <h2 id="pay-link-heading" className="text-base font-semibold">
+              {t('invoice.payLink')}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t('invoice.payLinkHint')}</p>
+            <a href={invoice.payUrl} className="break-all text-sm text-primary underline">
+              {invoice.payUrl}
+            </a>
+          </section>
+        )}
         {invoice.voidReason && (
           <p className="rounded-md bg-muted p-3 text-sm">
             {t('invoice.voided', { reason: invoice.voidReason })}
