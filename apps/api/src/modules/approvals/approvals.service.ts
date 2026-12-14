@@ -15,7 +15,7 @@ import { env } from '../../config/env';
 import type { AuthContext } from '../../types/express';
 import { publish } from '../events/events';
 import { jobScope } from '../jobs/jobs.policy';
-import { deliverEmails, queueNotifications } from '../notifications/notifications.service';
+import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 
 /**
  * F11 approvals (spec §6.8, AC-08). Every submission of a job that needs approval
@@ -44,7 +44,7 @@ export interface ApprovalSideEffects {
 const none = (): ApprovalSideEffects => ({ notificationIds: [], mails: [] });
 
 export async function sendAfterCommit(tenantId: string, fx: ApprovalSideEffects) {
-  await deliverEmails(tenantId, fx.notificationIds);
+  await deliverNotifications(tenantId, fx.notificationIds);
   for (const m of fx.mails) {
     await mailer.send(m).catch(() => undefined);
   }

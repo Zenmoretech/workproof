@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { customFieldValuesSchema } from './custom-field';
 
 /** F3 customer CRM request shapes (spec §6.3). */
 
@@ -20,6 +21,8 @@ export const createCustomerSchema = z.object({
   phone: phone.nullable().optional(),
   billingAddress: optionalText(500),
   preferredChannel: z.enum(CONTACT_CHANNELS).nullable().optional(),
+  /** Answers to the company's own customer fields (spec §9). */
+  customFields: customFieldValuesSchema.optional(),
 });
 export type CreateCustomerInput = z.infer<typeof createCustomerSchema>;
 

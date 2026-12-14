@@ -80,6 +80,7 @@ describe.skipIf(process.env.DB_TESTS !== '1')('F9 notifications', () => {
     expect(assigned.channels).toEqual([
       { channel: 'IN_APP', enabled: true },
       { channel: 'EMAIL', enabled: false },
+      { channel: 'PUSH', enabled: true },
     ]);
     const before = sentEmails.length;
     const job = await newJob(s, { assigneeIds: [s.staff.userId] });

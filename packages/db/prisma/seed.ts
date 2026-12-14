@@ -117,7 +117,16 @@ async function seedDemoTenant(roleIds: Map<SystemRoleKey, string>) {
  * decision (spec §25) and are changed by platform staff in /admin/plans.
  */
 async function seedPlans() {
-  const all = ['dispatch', 'projects', 'evidence', 'approvals', 'finance', 'reports', 'portal'];
+  const all = [
+    'dispatch',
+    'projects',
+    'evidence',
+    'approvals',
+    'finance',
+    'reports',
+    'portal',
+    'automation',
+  ];
   const plans = [
     {
       key: 'trial',

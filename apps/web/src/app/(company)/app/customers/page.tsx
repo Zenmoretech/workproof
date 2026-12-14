@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { CustomerList } from '@/features/customers/components/CustomerList';
 import type { CustomerSummary } from '@/features/customers/types';
+import type { CustomFieldDef } from '@/features/custom-fields/types';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
 
@@ -24,7 +25,10 @@ export default async function CustomersPage({
   if (sp.status === 'INACTIVE') qs.set('status', 'INACTIVE');
   else if (sp.status !== 'ALL') qs.set('status', 'ACTIVE');
 
-  const customers = (await serverGet<CustomerSummary[]>(`/customers?${qs.toString()}`)) ?? [];
+  const [customers, fields] = await Promise.all([
+    serverGet<CustomerSummary[]>(`/customers?${qs.toString()}`).then((x) => x ?? []),
+    serverGet<CustomFieldDef[]>('/custom-fields?entity=CUSTOMER').then((x) => x ?? []),
+  ]);
   const perms = me.membership?.permissions ?? [];
 
   return (
@@ -33,6 +37,7 @@ export default async function CustomersPage({
       <CustomerList
         customers={customers}
         canCreate={perms.includes('customer.create')}
+        customFields={fields}
         canExport={perms.includes('customer.export') && me.user.emailVerified}
       />
     </div>

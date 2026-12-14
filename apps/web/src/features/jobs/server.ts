@@ -3,6 +3,7 @@ import { serverGet } from '@/lib/server-api';
 import { addDays, todayIn, utcToZoned, zonedToUtc } from './time';
 import type { ChecklistTemplate, Job, JobChecklist, JobComment, JobType, StaffLane } from './types';
 import type { ActivityEvent } from '@/features/activity/types';
+import type { CustomFieldDef } from '@/features/custom-fields/types';
 
 /** Staff lanes for one day in the company's time zone (workload on that day). */
 export function staffForDay(day: string, timeZone: string) {
@@ -21,7 +22,7 @@ export interface FormProject {
 }
 
 export async function jobFormData(perms: string[], timeZone: string) {
-  const [customers, jobTypes, checklists, staff, projects] = await Promise.all([
+  const [customers, jobTypes, checklists, staff, projects, customFields] = await Promise.all([
     serverGet<{ id: string; name: string }[]>('/customers?limit=100').then((c) => c ?? []),
     serverGet<JobType[]>('/job-types').then((x) => x ?? []),
     serverGet<ChecklistTemplate[]>('/checklists').then((x) => x ?? []),
@@ -32,8 +33,9 @@ export async function jobFormData(perms: string[], timeZone: string) {
           (x ?? []).filter((p) => p.status !== 'COMPLETED' && p.status !== 'CANCELLED'),
         )
       : Promise.resolve([] as FormProject[]),
+    serverGet<CustomFieldDef[]>('/custom-fields?entity=JOB').then((x) => x ?? []),
   ]);
-  return { customers, jobTypes, checklists, staff, projects };
+  return { customers, jobTypes, checklists, staff, projects, customFields };
 }
 
 /** One job and what its page shows; null when the person may not see it. */
@@ -42,13 +44,16 @@ export async function jobPageData(id: string, perms: string[], timeZone: string)
   const job = await serverGet<Job>(`/jobs/${id}`);
   if (!job) return null;
   const day = job.scheduledStart ? utcToZoned(job.scheduledStart, timeZone).day : todayIn(timeZone);
-  const [events, comments, checklist, staff] = await Promise.all([
+  const [events, comments, checklist, staff, customFields] = await Promise.all([
     serverGet<ActivityEvent[]>(`/jobs/${id}/activity?limit=15`).then((x) => x ?? []),
     serverGet<JobComment[]>(`/jobs/${id}/comments`).then((x) => x ?? []),
     serverGet<JobChecklist>(`/jobs/${id}/checklist`).then(
       (x) => x ?? { template: null, items: [] },
     ),
     perms.includes('job.assign') ? staffForDay(day, timeZone) : Promise.resolve([] as StaffLane[]),
+    serverGet<CustomFieldDef[]>('/custom-fields?entity=JOB&includeArchived=true').then(
+      (x) => x ?? [],
+    ),
   ]);
-  return { job, events, comments, checklist, staff };
+  return { job, events, comments, checklist, staff, customFields };
 }

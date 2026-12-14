@@ -14,7 +14,7 @@ import { verifyWebhookSignature } from '../../common/security/webhook-signature'
 import { env } from '../../config/env';
 import type { AuthContext } from '../../types/express';
 import { recordWebhookPayment } from '../invoices/invoices.service';
-import { deliverEmails, queueNotifications } from '../notifications/notifications.service';
+import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 
 /**
  * F14 integrations (spec §15): per-company connections to outside services.
@@ -170,7 +170,7 @@ export async function reportFailure(tenantId: string, provider: string, message:
       dedupeKey: `integration.failed:${provider}:${new Date().toISOString().slice(0, 13)}`,
     });
   });
-  await deliverEmails(tenantId, ids);
+  await deliverNotifications(tenantId, ids);
 }
 
 // ---------------------------------------------------------------------------

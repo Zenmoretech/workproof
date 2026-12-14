@@ -2,6 +2,8 @@ import { getTranslations } from 'next-intl/server';
 import type { AppNotification } from '@/features/jobs/types';
 import { requireSession } from '@/lib/require-session';
 import { serverGet } from '@/lib/server-api';
+import { PushAlerts } from './components/PushAlerts';
+import type { PushSettings } from './push';
 import {
   NotificationList,
   NotificationPreferences,
@@ -24,7 +26,10 @@ export async function NotificationsPage({ jobBase }: { jobBase: string }) {
 /** "Which notifications do I get": the person's own settings. */
 export async function NotificationSettings() {
   const t = await getTranslations('notifications');
-  const prefs = (await serverGet<PreferenceRow[]>('/notifications/preferences')) ?? [];
+  const [prefs, push] = await Promise.all([
+    serverGet<PreferenceRow[]>('/notifications/preferences').then((x) => x ?? []),
+    serverGet<PushSettings>('/notifications/push'),
+  ]);
   return (
     <section className="max-w-3xl space-y-3" aria-labelledby="notification-settings">
       <div>
@@ -33,6 +38,7 @@ export async function NotificationSettings() {
         </h2>
         <p className="text-sm text-muted-foreground">{t('settingsDescription')}</p>
       </div>
+      <PushAlerts settings={push} />
       <NotificationPreferences preferences={prefs} />
     </section>
   );

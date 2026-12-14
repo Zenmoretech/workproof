@@ -55,6 +55,8 @@ export interface OpenRequirement {
 }
 
 export interface Job extends JobSummary {
+  /** Answers to the company's own job fields (spec §9). */
+  customFields: Record<string, string | number | boolean>;
   /** Sent back with edits so a stale copy cannot overwrite newer changes. */
   version: number;
   project: { id: string; number: string; name: string } | null;
@@ -221,6 +223,8 @@ export interface AppNotification {
     title?: string;
     reason?: string | null;
     actorName?: string | null;
+    /** Where a notification that is not about a job leads (an app path). */
+    link?: string | null;
   };
   createdAt: string;
   read: boolean;

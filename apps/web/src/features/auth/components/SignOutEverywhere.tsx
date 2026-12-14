@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api-client';
+import { forgetPushOnThisDevice } from '@/features/notifications/push';
 
 /** For a lost phone or a password someone else may know (spec §14 suspected compromise). */
 export function SignOutEverywhere() {
@@ -16,6 +17,7 @@ export function SignOutEverywhere() {
 
   async function confirm() {
     setBusy(true);
+    await forgetPushOnThisDevice();
     await api.post('/auth/logout-all').catch(() => undefined);
     router.replace('/login');
     router.refresh();

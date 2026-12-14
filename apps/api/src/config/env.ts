@@ -57,6 +57,16 @@ const envSchema = z.object({
    * spec §20). Unset: the endpoint does not exist.
    */
   METRICS_TOKEN: z.string().min(16).optional(),
+  /**
+   * Phone and browser alerts (spec §17) with Web Push. "webpush" needs a VAPID key
+   * pair (npx web-push generate-vapid-keys); "log" only logs and hides the option;
+   * "memory" is for tests.
+   */
+  PUSH_TRANSPORT: z.enum(['webpush', 'log', 'memory']).default('log'),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  /** Who the push services can contact about these alerts: mailto: or https: address. */
+  VAPID_SUBJECT: z.string().default('mailto:support@workproof.local'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 

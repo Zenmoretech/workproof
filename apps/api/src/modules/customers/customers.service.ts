@@ -26,6 +26,7 @@ import {
   csvCell,
 } from './customers.policy';
 import * as auditLog from '../audit/audit.service';
+import { checkValues } from '../custom-fields/custom-fields.service';
 import * as repo from './customers.repository';
 
 type Ctx = { auth: AuthContext; requestId: string };
@@ -114,6 +115,15 @@ export async function activity(auth: AuthContext, id: string, q: TimelineQuery) 
 
 export function create(ctx: Ctx, input: CreateCustomerInput) {
   return withTenant(ctx.auth.tenantId, async (tx) => {
+    const customFields = await checkValues(
+      tx,
+      'CUSTOMER',
+      input.customFields,
+      {},
+      {
+        requireAll: true,
+      },
+    );
     const c = await tx.customer.create({
       data: {
         tenantId: ctx.auth.tenantId,
@@ -123,6 +133,7 @@ export function create(ctx: Ctx, input: CreateCustomerInput) {
         phone: input.phone ?? null,
         billingAddress: input.billingAddress ?? null,
         preferredChannel: input.preferredChannel ?? null,
+        customFields,
       },
     });
     await audit(tx, ctx, {
@@ -139,10 +150,22 @@ export function update(ctx: Ctx, id: string, input: UpdateCustomerInput) {
   return withTenant(ctx.auth.tenantId, async (tx) => {
     const c = await loadCustomer(tx, id);
     assertNotAnonymized(c);
-    const diff = changes(c, input);
+    const { customFields: answers, ...fields } = input;
+    const diff = changes(c, fields);
+    const customFields =
+      answers === undefined
+        ? undefined
+        : await checkValues(tx, 'CUSTOMER', answers, c.customFields, { requireAll: true });
+    if (customFields && JSON.stringify(customFields) !== JSON.stringify(c.customFields)) {
+      diff.keys.push('customFields' as never);
+      diff.fields.push('customFields' as never);
+    }
     if (diff.keys.length === 0) return toCustomerDto(c);
 
-    await tx.customer.update({ where: { id }, data: input });
+    await tx.customer.update({
+      where: { id },
+      data: { ...fields, ...(customFields ? { customFields } : {}) },
+    });
     const statusChanged = diff.keys.includes('status');
     await audit(tx, ctx, {
       entityType: 'customer',
@@ -396,6 +419,7 @@ export async function exportOne(ctx: Ctx, customerId: string) {
       billingAddress: record.billingAddress,
       preferredChannel: record.preferredChannel,
       status: record.status,
+      customFields: record.customFields,
       createdAt: record.createdAt.toISOString(),
     },
     sites: record.sites.map(toSiteDto),
@@ -423,6 +447,8 @@ export async function anonymize(ctx: Ctx, customerId: string) {
         phone: null,
         billingAddress: null,
         preferredChannel: null,
+        // Extra fields may hold personal details too.
+        customFields: {},
         status: 'INACTIVE',
         anonymizedAt: new Date(),
       },

@@ -11,6 +11,7 @@ import {
   LiveJobStatus,
   LiveNextAction,
 } from '@/features/jobs/components/JobHeaderFacts';
+import { ExtraFieldsPanel } from '@/features/custom-fields/components/ExtraFieldsPanel';
 import { JobOverview } from '@/features/jobs/components/JobOverview';
 import { CommentsPanel, Panel, TasksPanel } from '@/features/jobs/components/JobWorkPanels';
 import { WORKING_STATUSES } from '@/features/jobs/rules';
@@ -32,7 +33,7 @@ export default async function StaffJobPage({ params }: { params: Promise<{ jobId
   const perms = me.membership?.permissions ?? [];
   const data = await jobPageData(jobId, perms, me.activeTenant.timezone);
   if (!data) notFound();
-  const { job, events, comments, checklist } = data;
+  const { job, events, comments, checklist, customFields } = data;
   const working = job.isAssignee && WORKING_STATUSES.includes(job.status);
 
   return (
@@ -88,6 +89,12 @@ export default async function StaffJobPage({ params }: { params: Promise<{ jobId
           canEdit={false}
           userId={me.user.id}
           mode="staff"
+        />
+        <ExtraFieldsPanel
+          fields={customFields}
+          values={job.customFields ?? {}}
+          canEdit={false}
+          path={`/jobs/${job.id}`}
         />
         <TasksPanel
           job={job}

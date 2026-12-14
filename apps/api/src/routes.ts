@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { approvalsRouter } from './modules/approvals/approvals.routes';
+import { automationsRouter } from './modules/automation/automation.routes';
+import { customFieldsRouter } from './modules/custom-fields/custom-fields.routes';
 import { expensesRouter } from './modules/expenses/expenses.routes';
 import { integrationsRouter } from './modules/integrations/integrations.routes';
 import { invoicesRouter, taxRatesRouter } from './modules/invoices/invoices.routes';
@@ -69,6 +71,8 @@ export const MOUNTED: Readonly<Record<string, Router>> = {
   '/portal': portalRouter,
   '/portal-invitations': portalInvitationsRouter,
   '/customer-requests': customerRequestsRouter,
+  '/custom-fields': customFieldsRouter,
+  '/automations': automationsRouter,
 };
 
 export const apiRouter = Router();

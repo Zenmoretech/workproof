@@ -11,6 +11,7 @@ export const MODULES = {
   finance: 'Quotes, invoices, payments and expenses',
   reports: 'Reports',
   portal: 'Customer portal',
+  automation: 'Workflow automation rules',
 } as const;
 
 export type ModuleKey = keyof typeof MODULES;
