@@ -76,6 +76,11 @@ export async function me(req: Request, res: Response) {
   return respondWithMe(req, res, req.session!.id);
 }
 
+export async function acceptTerms(req: Request, res: Response) {
+  await service.acceptTerms(req.session!.userId, req.ip);
+  return respondWithMe(req, res, req.session!.id);
+}
+
 export async function switchTenant(req: Request, res: Response) {
   const s = req.session!;
   await service.switchTenant(s.id, s.userId, body<{ tenantId: string }>(req).tenantId);

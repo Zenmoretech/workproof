@@ -2,6 +2,7 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { z } from 'zod';
 import {
   featureFlagSchema,
+  legalHoldSchema,
   planSchema,
   setSubscriptionSchema,
   supportAccessDecisionSchema,
@@ -62,6 +63,14 @@ adminRouter.post(
         (req.valid!.body as { reason: string }).reason,
       ),
     ),
+);
+adminRouter.post(
+  '/tenants/:id/legal-hold',
+  validate({ params: id, body: legalHoldSchema }),
+  async (req: Request, res: Response) => {
+    const b = req.valid!.body as { on: boolean; reason: string };
+    return ok(req, res, await service.setLegalHold(ctx(req), idOf(req), b.on, b.reason));
+  },
 );
 adminRouter.post(
   '/tenants/:id/reactivate',

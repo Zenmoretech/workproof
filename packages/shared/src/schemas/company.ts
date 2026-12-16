@@ -43,3 +43,16 @@ export const updateBranchSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'nothing_to_update');
 export type UpdateBranchInput = z.infer<typeof updateBranchSchema>;
+
+/**
+ * POST /company/closure — the owner asks to close the company account
+ * (docs/legal/retention-schedule.md). The company name is typed again to confirm.
+ */
+export const closeCompanySchema = z.object({
+  confirmName: z.string().trim().min(1, 'required').max(120),
+  reason: z.string().trim().max(500).optional(),
+});
+export type CloseCompanyInput = z.infer<typeof closeCompanySchema>;
+
+/** POST /auth/accept-terms — accept the current Terms of Service and Privacy Policy. */
+export const acceptTermsSchema = z.object({ accept: z.literal(true, 'terms_required') });

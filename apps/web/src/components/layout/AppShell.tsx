@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
+import { TermsUpdateBanner } from '@/features/auth/components/TermsUpdateBanner';
 import { VerifyEmailBanner } from '@/features/auth/components/VerifyEmailBanner';
+import { ClosureBanner } from '@/features/company/components/ClosureBanner';
 import { getMe } from '@/lib/session';
 import { getViewerAccess } from '@/lib/viewer';
 import { BottomNav } from './BottomNav';
@@ -74,6 +76,14 @@ export async function AppShell({ surface, children }: { surface: Surface; childr
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar surface={surface} access={access} />
         {me && !me.user.emailVerified && <VerifyEmailBanner email={me.user.email} />}
+        {me?.legal?.needsAcceptance && <TermsUpdateBanner />}
+        {me?.activeTenant?.closesAt && (
+          <ClosureBanner
+            closesAt={me.activeTenant.closesAt}
+            timeZone={me.activeTenant.timezone}
+            isOwner={me.membership?.role.key === 'owner'}
+          />
+        )}
         {/* Room at the bottom for the tab bar, wherever it shows (always, when there is no sidebar). */}
         <main
           id="main"

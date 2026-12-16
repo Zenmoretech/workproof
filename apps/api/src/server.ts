@@ -4,6 +4,7 @@ import { logger } from './common/logger';
 import { env } from './config/env';
 import { startAutomations } from './modules/automation/automation.engine';
 import { startSweeps } from './modules/notifications/sweep';
+import { startRetention } from './modules/retention/retention.service';
 
 const server = createApp().listen(env.API_PORT, () => {
   logger.info(`API listening on http://localhost:${env.API_PORT}/api/v1`);
@@ -21,6 +22,8 @@ if (env.BACKGROUND_TASKS === 'on') {
   startSweeps();
   // Workflow automation rules (spec §17): new events are picked up every few seconds.
   startAutomations();
+  // Retention (docs/legal/retention-schedule.md): deleted files, old rows, closed accounts.
+  startRetention();
 }
 
 function shutdown(signal: string) {

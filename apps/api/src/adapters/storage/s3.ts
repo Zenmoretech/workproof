@@ -1,10 +1,12 @@
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import {
+  DeleteObjectsCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -44,6 +46,14 @@ export interface ObjectStorage {
   read(key: string): Promise<Readable | null>;
   /** Stores a file the server made itself (thumbnails). Never used for originals. */
   write(key: string, body: Buffer, contentType: string): Promise<void>;
+  /**
+   * Deletes stored files for good. Only the retention clean-up uses this
+   * (deleted evidence after 30 days, closed companies): originals are otherwise
+   * never removed. Keys that do not exist are ignored.
+   */
+  remove(keys: string[]): Promise<void>;
+  /** Deletes every file whose key starts with the prefix (a whole closed company). */
+  removePrefix(prefix: string): Promise<number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -123,6 +133,19 @@ const localStorage: ObjectStorage = {
     // 'wx': an existing file is never replaced.
     await writeFile(localPath(key), body, { flag: 'wx' });
   },
+  async remove(keys) {
+    for (const key of keys) await rm(localPath(key), { force: true });
+  },
+  async removePrefix(prefix) {
+    // Prefixes are whole folders ("tenants/<id>/"), never part of a file name.
+    const dir = localPath(prefix.replace(/\/+$/, ''));
+    const existed = await stat(dir).then(
+      () => true,
+      () => false,
+    );
+    await rm(dir, { recursive: true, force: true });
+    return existed ? 1 : 0;
+  },
 };
 
 export async function ensureLocalDir(key: string) {
@@ -182,6 +205,36 @@ function s3Storage(): ObjectStorage {
       await client.send(
         new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }),
       );
+    },
+    async remove(keys) {
+      // DeleteObjects takes at most 1000 keys per call.
+      for (let i = 0; i < keys.length; i += 1000) {
+        const batch = keys.slice(i, i + 1000);
+        if (batch.length === 0) continue;
+        const res = await client.send(
+          new DeleteObjectsCommand({
+            Bucket,
+            Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+        if (res.Errors?.length) {
+          throw new Error(`could not delete ${res.Errors.length} stored file(s)`);
+        }
+      }
+    },
+    async removePrefix(prefix) {
+      let removed = 0;
+      let ContinuationToken: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectsV2Command({ Bucket, Prefix: prefix, ContinuationToken }),
+        );
+        const keys = (page.Contents ?? []).flatMap((o) => (o.Key ? [o.Key] : []));
+        await this.remove(keys);
+        removed += keys.length;
+        ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (ContinuationToken);
+      return removed;
     },
   };
 }

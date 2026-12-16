@@ -21,6 +21,8 @@ export interface Me {
     timezone: string;
     baseCurrency: string;
     defaultLanguage: string;
+    /** Set when the owner asked to close the account: the day it closes. */
+    closesAt: string | null;
   } | null;
   membership: {
     id: string;
@@ -29,6 +31,8 @@ export interface Me {
     permissions: string[];
   } | null;
   memberships: { tenantId: string; tenantName: string; roleName: string }[];
+  /** Whether the current Terms of Service and Privacy Policy still need accepting. */
+  legal: { termsVersion: string; privacyVersion: string; needsAcceptance: boolean };
   /** Set when the user is signed in as a customer of the open company (customer portal). */
   portal: {
     tenantId: string;

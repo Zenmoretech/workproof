@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { updateCompanySchema } from '@workproof/shared';
+import { closeCompanySchema, updateCompanySchema } from '@workproof/shared';
 import { authenticate } from '../../common/middleware/authenticate';
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
@@ -21,6 +21,17 @@ companyRouter.patch(
   c.updateCompany,
 );
 companyRouter.get('/onboarding', requirePermission('company.read'), c.getOnboarding);
+
+// Export everything, and close the account (owners only; docs/legal/retention-schedule.md).
+companyRouter.get('/export', requirePermission('company.update'), c.exportCompany);
+companyRouter.get('/closure', requirePermission('company.read'), c.getClosure);
+companyRouter.post(
+  '/closure',
+  requirePermission('company.update'),
+  validate({ body: closeCompanySchema }),
+  c.requestClosure,
+);
+companyRouter.delete('/closure', requirePermission('company.update'), c.cancelClosure);
 
 // F16: the company's plan, limits and usage, and the feature switches turned on for it.
 companyRouter.get(

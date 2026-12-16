@@ -219,6 +219,25 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Me' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/accept-terms:
+    post:
+      tags: [Auth]
+      operationId: acceptTerms
+      summary: Accept the current Terms of Service and Privacy Policy (after a new version)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [accept],
+                properties: { accept: { type: boolean, const: true } },
+              }
+      responses:
+        '200': { $ref: '#/components/responses/Me' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
   /auth/switch-tenant:
     post:
       tags: [Auth]
@@ -405,6 +424,59 @@ paths:
         '200': { $ref: '#/components/responses/Company' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /company/export:
+    get:
+      tags: [Company]
+      operationId: exportCompany
+      summary: Everything the company holds, as one JSON file (owners only; company.update)
+      description: >-
+        Only this company's records. No password or token hashes, integration keys or
+        private storage keys. Evidence files are listed with their hash; the files
+        themselves are downloaded from each job. Recorded as company.exported.
+      responses:
+        '200':
+          description: The export file (attachment).
+          content: { application/json: { schema: { type: object } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /company/closure:
+    get:
+      tags: [Company]
+      operationId: getCompanyClosure
+      summary: Whether closing the account was requested, when it closes and when its data is deleted
+      responses:
+        '200': { $ref: '#/components/responses/CompanyClosure' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Company]
+      operationId: requestCompanyClosure
+      summary: >-
+        Ask to close the company account (owners only). It stays usable for 30 days,
+        then closes; its data is deleted 60 days after closing unless on legal hold.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmName]
+              properties:
+                confirmName: { type: string, description: The company name, typed again }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { $ref: '#/components/responses/CompanyClosure' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Company]
+      operationId: cancelCompanyClosure
+      summary: Keep the account open (owners only, until it closes)
+      responses:
+        '200': { $ref: '#/components/responses/CompanyClosure' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /company/onboarding:
     get:
       tags: [Company]
@@ -3958,6 +4030,36 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/tenants/{id}/legal-hold:
+    post:
+      tags: [Platform]
+      operationId: postAdminTenantsByIdLegalHold
+      summary: 'Put a company on legal hold, or lift it, with a reason: nothing of it is deleted automatically while on'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [on, reason]
+              properties:
+                on: { type: boolean }
+                reason: { type: string, minLength: 3 }
+      responses:
+        '200':
+          description: The company, as the admin list shows it.
+          content:
+            application/json:
+              schema:
+                {
+                  type: object,
+                  properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
+                }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/tenants/{id}/reactivate:
     post:
       tags: [Platform]
@@ -5139,6 +5241,10 @@ components:
             timezone: { type: string }
             baseCurrency: { type: string }
             defaultLanguage: { type: string }
+            closesAt:
+              type: [string, 'null']
+              format: date-time
+              description: Set when the owner asked to close the account
         membership:
           type: [object, 'null']
           properties:
@@ -5154,6 +5260,13 @@ components:
               tenantId: { type: string }
               tenantName: { type: string }
               roleName: { type: string }
+        legal:
+          type: object
+          description: Whether the current Terms and Privacy Policy still need accepting
+          properties:
+            termsVersion: { type: string }
+            privacyVersion: { type: string }
+            needsAcceptance: { type: boolean }
     MeEnvelope:
       type: object
       required: [data, meta]
@@ -5597,6 +5710,25 @@ components:
               type: object,
               properties: { data: { type: object }, meta: { $ref: '#/components/schemas/Meta' } },
             }
+    CompanyClosure:
+      description: The company account's closure state.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  requested: { type: boolean }
+                  requestedAt: { type: [string, 'null'], format: date-time }
+                  requestedBy: { type: [string, 'null'] }
+                  closesAt: { type: [string, 'null'], format: date-time }
+                  deleteAfter: { type: [string, 'null'], format: date-time }
+                  exportWindowDays: { type: integer }
+                  deleteAfterClosedDays: { type: integer }
+                  legalHold: { type: boolean }
+              meta: { $ref: '#/components/schemas/Meta' }
     Company:
       description: Company profile.
       content:

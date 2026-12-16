@@ -1,7 +1,10 @@
 import { isPermission } from '@workproof/shared';
 import type { MeRow } from './auth.repository';
 
-type MeWithPortal = MeRow & { portalCustomer: { id: string; name: string } | null };
+type MeWithPortal = MeRow & {
+  portalCustomer: { id: string; name: string } | null;
+  legal: { termsVersion: string; privacyVersion: string; needsAcceptance: boolean };
+};
 
 /** GET /auth/me response: who is signed in, which company is open, what they may do. */
 export function toMeDto(row: MeWithPortal) {
@@ -32,6 +35,8 @@ export function toMeDto(row: MeWithPortal) {
           timezone: active.tenant.timezone,
           baseCurrency: active.tenant.baseCurrency.trim(),
           defaultLanguage: active.tenant.defaultLanguage,
+          /** Set when the owner asked to close the account: the day it closes. */
+          closesAt: active.tenant.closesAt?.toISOString() ?? null,
         }
       : null,
     membership: active
@@ -54,6 +59,12 @@ export function toMeDto(row: MeWithPortal) {
      * Set when the open company is one the user reaches as a customer (portal),
      * not as a member. Customers never get a membership or permissions.
      */
+    /** Whether the user still has to accept the current Terms and Privacy Policy. */
+    legal: {
+      termsVersion: row.legal.termsVersion,
+      privacyVersion: row.legal.privacyVersion,
+      needsAcceptance: row.legal.needsAcceptance,
+    },
     portal: portal
       ? {
           tenantId: portal.tenant.id,
