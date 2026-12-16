@@ -40,7 +40,8 @@ accepted, and when (table `legal_acceptances`). When a reviewed version is publi
 1. Put the final text on the `/legal/terms` and `/legal/privacy` pages (they show a
    "draft" notice today: `apps/web/src/app/(public)/legal/`).
 2. Set `TERMS_VERSION` and `PRIVACY_VERSION` in the API settings to the new date, for
-   example `2027-01-15`. New sign-ups will then record that version.
+   example `2027-01-15`. New sign-ups will then record that version, and everyone else
+   sees a notice in the app asking them to accept it (recorded the same way).
 3. For a material change, tell existing users by email at least 30 days before it
    takes effect **[LAWYER TO CONFIRM notice period]**.
 4. Update the subprocessor list and email company owners before adding a new

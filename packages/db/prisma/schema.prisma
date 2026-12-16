@@ -61,6 +61,15 @@ model Tenant {
   aiFeatures            String[]     @default(["report_summary"]) @map("ai_features")
   /// Why the company was suspended, by platform staff (F16).
   statusReason          String?      @map("status_reason")
+  /// The owner asked to close the account; it stays usable (to export) until closesAt.
+  closureRequestedAt    DateTime?    @map("closure_requested_at") @db.Timestamptz(6)
+  closureRequestedBy    String?      @map("closure_requested_by") @db.Uuid
+  closesAt              DateTime?    @map("closes_at") @db.Timestamptz(6)
+  /// When the account was closed; its data is deleted 60 days later (retention schedule).
+  closedAt              DateTime?    @map("closed_at") @db.Timestamptz(6)
+  /// Legal hold (spec §7): while set, nothing of this company is deleted automatically.
+  legalHoldAt           DateTime?    @map("legal_hold_at") @db.Timestamptz(6)
+  legalHoldReason       String?      @map("legal_hold_reason")
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -907,6 +916,8 @@ model EvidenceFile {
   /// Soft deletion: hidden everywhere, kept for the audit trail until retention ends.
   deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(6)
   deletedBy           String?            @map("deleted_by") @db.Uuid
+  /// The stored file and preview of deleted evidence were removed after 30 days; the row stays for the audit trail.
+  filePurgedAt        DateTime?          @map("file_purged_at") @db.Timestamptz(6)
   createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
 
   job Job @relation(fields: [jobId], references: [id], onDelete: Restrict)

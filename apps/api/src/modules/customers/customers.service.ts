@@ -454,7 +454,7 @@ export async function exportOne(ctx: Ctx, customerId: string) {
  * keeping the record so jobs and invoices that refer to it stay intact.
  */
 export async function anonymize(ctx: Ctx, customerId: string) {
-  await assertNoRetentionHold(customerId);
+  await assertNoRetentionHold(ctx.auth.tenantId);
   return withTenant(ctx.auth.tenantId, async (tx) => {
     const c = await loadCustomer(tx, customerId);
     assertNotAnonymized(c);

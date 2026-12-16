@@ -84,9 +84,10 @@ first and give you a chance to fix the problem.
   support access in the app, or when the law or a security emergency requires it.
   Each access is logged.
 - **Export**: you can export reports (CSV), a customer's records, and issued invoices
-  (accounting file) from the app at any time. We will provide a full export of your
-  Company Data on request **[a one-click full export is not built yet]**. When an
-  account is closed we keep it available for export for 30 days (see section 11).
+  (accounting file) from the app at any time. An owner can also download all Company
+  Data in one file (Settings → Company → Export all company data). When an owner asks
+  to close the account, it stays open for 30 days so the data can be exported (see
+  section 11).
 
 We may use anonymised, aggregated usage statistics (for example "average jobs per
 company") to run and improve the service. These cannot identify you, your users or
@@ -144,12 +145,13 @@ Company Data or your breach of section 4.
 
 ## 11. Ending the agreement
 
-- You can close your account at any time by emailing
+- An owner can close the account at any time in Settings → Company, or by emailing
   **[support@DOMAIN]** from the owner's email address. Prepaid fees are **[not refundable / refunded pro rata]**.
 - We can end the agreement with **30 days' notice**, or at once if you seriously
   break these Terms and do not fix it within 14 days of being told.
-- After closure: the account becomes read-only and exportable for **30 days**. After
-  that, Company Data is deleted from the live system within **60 days**, and from
+- After an owner asks to close it, the account stays open for **30 days** so you can
+  export your data, and the owner can change their mind during that time. It then
+  closes, and Company Data is deleted from the live system **60 days** later, and from
   backups as they expire (at most about **12 months**). Data we must keep by law
   (for example invoice records) is kept only for that purpose.
 
@@ -157,7 +159,8 @@ Company Data or your breach of section 4.
 
 We may update these Terms. We will email account owners at least **30 days** before
 a material change. If you do not agree, you can close your account before the change
-takes effect. The app records which version each owner accepted.
+takes effect. The app records which version each person accepted, and asks everyone to
+accept a new version the next time they use the app.
 
 ## 13. General
 

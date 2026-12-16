@@ -251,6 +251,47 @@ export async function verifyMfaLogin(userId: string, code: string) {
   }
 }
 
+/**
+ * Which current legal documents the user has not accepted yet. When the Terms or
+ * Privacy Policy version changes (TERMS_VERSION / PRIVACY_VERSION), everyone is
+ * asked to accept the new version, and the acceptance is recorded.
+ */
+export async function legalStatus(userId: string) {
+  const current = { terms: env.TERMS_VERSION, privacy: env.PRIVACY_VERSION };
+  const accepted = await prisma.legalAcceptance.findMany({
+    where: {
+      userId,
+      OR: [
+        { document: 'terms', version: current.terms },
+        { document: 'privacy', version: current.privacy },
+      ],
+    },
+    select: { document: true },
+  });
+  const has = new Set(accepted.map((a) => a.document));
+  const outdated = (['terms', 'privacy'] as const).filter((d) => !has.has(d));
+  return {
+    termsVersion: current.terms,
+    privacyVersion: current.privacy,
+    needsAcceptance: outdated.length > 0,
+    outdated,
+  };
+}
+
+/** POST /auth/accept-terms: records acceptance of the current versions not yet accepted. */
+export async function acceptTerms(userId: string, ip: string | undefined) {
+  const { outdated, termsVersion, privacyVersion } = await legalStatus(userId);
+  if (outdated.length === 0) return;
+  await prisma.legalAcceptance.createMany({
+    data: outdated.map((document) => ({
+      userId,
+      document,
+      version: document === 'terms' ? termsVersion : privacyVersion,
+      ipAddress: ip ?? null,
+    })),
+  });
+}
+
 export async function me(sessionId: string) {
   const row = await repo.loadMe(sessionId);
   // A customer of the open company (no membership there): name the customer too.
@@ -261,7 +302,8 @@ export async function me(sessionId: string) {
   const portalCustomer = account
     ? await repo.customerName(account.tenantId, account.customerId)
     : null;
-  return { ...row, portalCustomer };
+  const legal = await legalStatus(row.userId);
+  return { ...row, portalCustomer, legal };
 }
 
 export async function switchTenant(sessionId: string, userId: string, tenantId: string) {

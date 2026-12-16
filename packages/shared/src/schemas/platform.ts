@@ -250,6 +250,10 @@ export const setSubscriptionSchema = z.object({
 
 export const tenantStatusSchema = z.object({ reason: reasonText });
 
+/** POST /admin/tenants/:id/legal-hold — pause (or resume) all automatic deletion for a company. */
+export const legalHoldSchema = z.object({ on: z.boolean(), reason: reasonText });
+export type LegalHoldInput = z.infer<typeof legalHoldSchema>;
+
 export const supportAccessRequestSchema = z.object({
   tenantId: z.string().uuid(),
   reason: reasonText,

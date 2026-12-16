@@ -13,6 +13,18 @@ export interface Company {
   status: string;
 }
 
+/** GET /company/closure (apps/api tenants/closure.ts). */
+export interface ClosureStatus {
+  requested: boolean;
+  requestedAt: string | null;
+  requestedBy: string | null;
+  closesAt: string | null;
+  deleteAfter: string | null;
+  exportWindowDays: number;
+  deleteAfterClosedDays: number;
+  legalHold: boolean;
+}
+
 export interface Branch {
   id: string;
   name: string;

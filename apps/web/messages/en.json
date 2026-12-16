@@ -287,7 +287,8 @@
     "not_text": "Enter text.",
     "not_yes_no": "Choose yes or no.",
     "unknown_field": "This field does not exist any more. Refresh the page.",
-    "field_archived": "This field was archived. Refresh the page."
+    "field_archived": "This field was archived. Refresh the page.",
+    "name_mismatch": "This does not match the company name."
   },
   "categories": {
     "cleaning": "Cleaning",
@@ -329,7 +330,10 @@
       "confirmTitle": "Sign out on all devices?",
       "confirmBody": "Every device signed in to your account, including this one, will be signed out."
     },
-    "unsentChanges": "{count, plural, one {# change on this phone has} other {# changes on this phone have}} not been sent yet and will be lost if you sign out now. Sign out anyway?"
+    "unsentChanges": "{count, plural, one {# change on this phone has} other {# changes on this phone have}} not been sent yet and will be lost if you sign out now. Sign out anyway?",
+    "termsUpdated": "We have updated our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>. Please read them and accept to keep using WorkProof.",
+    "termsAccept": "I accept",
+    "termsAcceptFailed": "Could not save your acceptance. Please try again."
   },
   "onboarding": {
     "title": "Set up your company",
@@ -356,7 +360,25 @@
     "currencyHint": "Used for new quotes and invoices. Existing documents keep their own currency.",
     "unchanged": "No changes to save.",
     "locationRetention": "Keep photo locations for (days)",
-    "locationRetentionHint": "Only for job types that record location. After this, the location is removed from the photo's record."
+    "locationRetentionHint": "Only for job types that record location. After this, the location is removed from the photo's record.",
+    "closure": {
+      "banner": "This company account closes on {date}. After that nobody can sign in to it.",
+      "bannerLink": "Export your data or keep the account open",
+      "exportTitle": "Export all company data",
+      "exportBody": "Download everything your company holds in WorkProof as one file: company settings, people, customers, jobs, checklists, evidence details, approvals, quotes, invoices, payments, expenses and the activity log. Photos and documents are downloaded from each job.",
+      "exportButton": "Download all data",
+      "title": "Close company account",
+      "body": "Your account stays open for {exportDays} days so you can export your data. Then it closes and nobody can sign in. {deleteDays} days after it closes, all company data and files are deleted for good.",
+      "confirmName": "Type the company name to confirm: {name}",
+      "reason": "Why are you leaving? (optional)",
+      "submit": "Close the account",
+      "confirmTitle": "Close this company account?",
+      "confirmBody": "Everyone keeps working for {exportDays} more days. After that the account closes for everyone, and later all its data is deleted. You can change your mind until it closes.",
+      "pendingTitle": "This account closes on {date}",
+      "pendingBody": "{name} asked to close it. Export your data before then. All company data and files will be deleted after {deleteDate}.",
+      "cancel": "Keep the account open",
+      "legalHold": "This company is on legal hold: nothing will be deleted until the hold is lifted."
+    }
   },
   "settingsBranches": {
     "addTitle": "Add a branch",
@@ -842,10 +864,16 @@
       "tenant": {
         "created": "Created the company account",
         "suspended": "WorkProof suspended the company",
-        "reactivated": "WorkProof reactivated the company"
+        "reactivated": "WorkProof reactivated the company",
+        "legal_hold_on": "WorkProof put the company on legal hold",
+        "legal_hold_off": "WorkProof lifted the legal hold"
       },
       "company": {
-        "updated": "Changed the company settings"
+        "updated": "Changed the company settings",
+        "closure_requested": "Asked to close the company account",
+        "closure_cancelled": "Kept the company account open",
+        "closed": "The company account closed",
+        "exported": "Downloaded all company data"
       },
       "branch": {
         "created": "Added the branch “{name}”",
@@ -921,7 +949,8 @@
         "caption_changed": "Changed a file's caption",
         "deletion_requested": "Asked for a file to be deleted",
         "deleted": "Deleted a file (its record is kept)",
-        "deletion_declined": "Kept a file after a deletion request"
+        "deletion_declined": "Kept a file after a deletion request",
+        "file_purged": "The deleted file was removed from storage (its record is kept)"
       },
       "job_type": {
         "created": "Created the job type",
@@ -1725,7 +1754,13 @@
       "plan": "Plan",
       "subStatus": "Subscription state",
       "periodEnd": "Period ends",
-      "setPlan": "Save plan"
+      "setPlan": "Save plan",
+      "legalHoldReason": "Legal hold reason",
+      "legalHoldOn": "Put on legal hold",
+      "legalHoldOff": "Lift legal hold",
+      "legalHoldSince": "Legal hold since {date}: {reason}",
+      "closesOn": "Owner asked to close the account: it closes on {date}",
+      "closedOn": "Closed on {date}. Data is deleted 60 days after closing unless on legal hold."
     },
     "usage": {
       "title": "Usage",

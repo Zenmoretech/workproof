@@ -9,6 +9,10 @@ export interface TenantView {
   countryCode: string;
   status: string;
   statusReason: string | null;
+  closesAt: string | null;
+  closedAt: string | null;
+  legalHoldAt: string | null;
+  legalHoldReason: string | null;
   createdAt: string;
   plan: { key: string; name: string; status: string } | null;
   usage: { users: number; jobsThisMonth: number; storageBytes: number };

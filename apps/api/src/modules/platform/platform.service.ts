@@ -93,6 +93,10 @@ async function tenantDto(t: Prisma.TenantGetPayload<{ include: typeof tenantIncl
     countryCode: t.countryCode,
     status: t.status,
     statusReason: t.statusReason,
+    closesAt: t.closesAt?.toISOString() ?? null,
+    closedAt: t.closedAt?.toISOString() ?? null,
+    legalHoldAt: t.legalHoldAt?.toISOString() ?? null,
+    legalHoldReason: t.legalHoldReason,
     createdAt: t.createdAt.toISOString(),
     plan: t.subscription ? { ...t.subscription.plan, status: t.subscription.status } : null,
     usage: await usageOf(t.id),
@@ -118,7 +122,14 @@ export async function setTenantStatus(
   if (t.status === status) return oneTenant(tenantId);
   await prisma.tenant.update({
     where: { id: tenantId },
-    data: { status, statusReason: status === 'ACTIVE' ? null : reason },
+    data: {
+      status,
+      statusReason: status === 'ACTIVE' ? null : reason,
+      // Reopening a closed (or closing) account withdraws the closure.
+      ...(status === 'ACTIVE'
+        ? { closureRequestedAt: null, closureRequestedBy: null, closesAt: null, closedAt: null }
+        : {}),
+    },
   });
   if (status === 'SUSPENDED') {
     // Everyone is signed out of that company at once.
@@ -145,6 +156,38 @@ export async function setTenantStatus(
     }),
   );
   // Only the changed company: listing every company here cost hundreds of queries.
+  return oneTenant(tenantId);
+}
+
+/**
+ * Legal hold (spec §7): while on, nothing of the company is deleted
+ * automatically: deleted evidence files, provider events, precise locations,
+ * customer anonymisation and, once closed, the account itself.
+ */
+export async function setLegalHold(ctx: AdminCtx, tenantId: string, on: boolean, reason: string) {
+  const t = await prisma.tenant.findUnique({ where: { id: tenantId } });
+  if (!t) throw AppError.notFound('Company');
+  if (Boolean(t.legalHoldAt) === on) return oneTenant(tenantId);
+  await prisma.tenant.update({
+    where: { id: tenantId },
+    data: on
+      ? { legalHoldAt: new Date(), legalHoldReason: reason }
+      : { legalHoldAt: null, legalHoldReason: null },
+  });
+  const action = on ? 'tenant.legal_hold_on' : 'tenant.legal_hold_off';
+  await platformAudit(ctx, { action, tenantId, reason });
+  await withTenant(tenantId, (tx) =>
+    recordActivity(tx, {
+      tenantId,
+      actorId: null,
+      source: 'platform',
+      entityType: 'tenant',
+      entityId: tenantId,
+      action,
+      reason,
+      requestId: ctx.requestId,
+    }),
+  );
   return oneTenant(tenantId);
 }
 

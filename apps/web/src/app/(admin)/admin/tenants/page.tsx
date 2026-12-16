@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { TenantActions } from '@/features/admin/components/AdminManagers';
+import { formatDate } from '@workproof/shared';
+import { LegalHoldForm, TenantActions } from '@/features/admin/components/AdminManagers';
 import { adminPlans, adminTenants, gb } from '@/features/admin/server';
 
 export const metadata: Metadata = { title: 'Companies' };
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: 'Companies' };
 /** Companies (spec F16): status, plan, usage; suspend with a reason; set the plan. */
 export default async function AdminTenantsPage() {
   const t = await getTranslations('admin.tenants');
-  const [tenants, plans] = await Promise.all([adminTenants(), adminPlans()]);
+  const [tenants, plans, locale] = await Promise.all([adminTenants(), adminPlans(), getLocale()]);
+  const day = (iso: string) => formatDate(iso, { locale, timeZone: 'UTC' });
   return (
     <div className="space-y-4">
       <PageHeader title={t('title')} description={t('description')} />
@@ -44,7 +46,18 @@ export default async function AdminTenantsPage() {
               </Link>
             </div>
             {x.statusReason && <p className="text-sm">{t('why', { reason: x.statusReason })}</p>}
+            {x.closedAt ? (
+              <p className="text-sm">{t('closedOn', { date: day(x.closedAt) })}</p>
+            ) : (
+              x.closesAt && <p className="text-sm">{t('closesOn', { date: day(x.closesAt) })}</p>
+            )}
+            {x.legalHoldAt && (
+              <p className="text-sm font-medium" data-testid="legal-hold">
+                {t('legalHoldSince', { date: day(x.legalHoldAt), reason: x.legalHoldReason ?? '' })}
+              </p>
+            )}
             <TenantActions tenantId={x.id} status={x.status} plans={plans} />
+            <LegalHoldForm tenantId={x.id} on={Boolean(x.legalHoldAt)} />
           </li>
         ))}
       </ul>

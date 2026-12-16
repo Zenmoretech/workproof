@@ -23,9 +23,9 @@ export async function runSweeps(opts: { now?: Date; tenantIds?: string[] } = {})
   const now = opts.now ?? new Date();
   const tenants = await prisma.tenant.findMany({
     where: { status: 'ACTIVE', ...(opts.tenantIds ? { id: { in: opts.tenantIds } } : {}) },
-    select: { id: true, locationRetentionDays: true },
+    select: { id: true, locationRetentionDays: true, legalHoldAt: true },
   });
-  for (const { id: tenantId, locationRetentionDays } of tenants) {
+  for (const { id: tenantId, locationRetentionDays, legalHoldAt } of tenants) {
     try {
       const emails = await withTenant(tenantId, async (tx) => {
         const overdue = await tx.job.findMany({
@@ -78,16 +78,18 @@ export async function runSweeps(opts: { now?: Date; tenantIds?: string[] } = {})
       await generateDue(tenantId, now);
       // Evidence thumbnails that were not made right after upload.
       await retryThumbnails(tenantId, now);
-      // Precise locations are kept only for the company's retention period (spec §8).
-      await withTenant(tenantId, (tx) =>
-        tx.evidenceFile.updateMany({
-          where: {
-            latitude: { not: null },
-            createdAt: { lt: new Date(now.getTime() - locationRetentionDays * 86_400_000) },
-          },
-          data: { latitude: null, longitude: null, locationAccuracyM: null },
-        }),
-      );
+      // Precise locations are kept only for the company's retention period (spec §8),
+      // unless the company is on legal hold.
+      if (!legalHoldAt)
+        await withTenant(tenantId, (tx) =>
+          tx.evidenceFile.updateMany({
+            where: {
+              latitude: { not: null },
+              createdAt: { lt: new Date(now.getTime() - locationRetentionDays * 86_400_000) },
+            },
+            data: { latitude: null, longitude: null, locationAccuracyM: null },
+          }),
+        );
     } catch (err) {
       logger.error({ err: (err as Error).message, tenantId }, 'notification sweep failed');
     }

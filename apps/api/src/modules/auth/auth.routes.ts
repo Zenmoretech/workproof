@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  acceptTermsSchema,
   forgotPasswordSchema,
   loginSchema,
   mfaCodeSchema,
@@ -46,6 +47,13 @@ authRouter.post('/logout', authenticate({ allowMfaPending: true }), c.logout);
 authRouter.post('/logout-all', authenticate({ allowMfaPending: true }), c.logoutAll);
 authRouter.post('/refresh', authenticate(), c.refresh);
 authRouter.get('/me', authenticate(), c.me);
+// New Terms / Privacy Policy versions are accepted again after sign-in.
+authRouter.post(
+  '/accept-terms',
+  authenticate(),
+  validate({ body: acceptTermsSchema }),
+  c.acceptTerms,
+);
 authRouter.post(
   '/switch-tenant',
   authenticate(),

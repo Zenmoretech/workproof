@@ -124,6 +124,36 @@ export function TenantActions({
   );
 }
 
+/**
+ * Legal hold (spec §7): while on, nothing of the company is deleted
+ * automatically, including the whole account after it closes. Needs a reason.
+ */
+export function LegalHoldForm({ tenantId, on }: { tenantId: string; on: boolean }) {
+  const t = useTranslations('admin.tenants');
+  const { busy, error, run } = useRun();
+  return (
+    <div className="space-y-2">
+      {error && <Alert tone="error" title={error} />}
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const reason = String(new FormData(e.currentTarget).get('reason') ?? '').trim();
+          void run(() => api.post(`/admin/tenants/${tenantId}/legal-hold`, { on: !on, reason }));
+        }}
+        className="flex flex-wrap items-end gap-2"
+      >
+        <label className="flex-1 space-y-1 text-xs font-medium">
+          <span>{t('legalHoldReason')}</span>
+          <input name="reason" required minLength={3} className={control} />
+        </label>
+        <Button type="submit" variant="outline" disabled={busy}>
+          {t(on ? 'legalHoldOff' : 'legalHoldOn')}
+        </Button>
+      </Form>
+    </div>
+  );
+}
+
 /** Create or edit a plan: price, limits and modules. */
 export function PlanForm({ plan }: { plan?: PlanView }) {
   const t = useTranslations('admin.plans');
