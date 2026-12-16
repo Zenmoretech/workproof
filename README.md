@@ -3,7 +3,9 @@
 Every Job. Every Action. Every Proof.
 
 A multi-tenant field-service platform: company console, staff PWA and customer portal (web),
-an Express API and a BullMQ worker, in one pnpm + Turborepo monorepo.
+an Express API, in one pnpm + Turborepo monorepo. All background work (sweeps, retries,
+automation rules, data retention) runs inside the API; `apps/worker` is a reserved BullMQ
+skeleton that is not used and does not need deploying.
 
 ## Requirements
 
@@ -75,7 +77,7 @@ Postgres on every push.
 ```
 apps/web      Next.js 15: company console (/app), staff PWA (/staff), portal (/portal), admin (/admin)
 apps/api      Express modular monolith, /api/v1
-apps/worker   BullMQ processors (notifications, thumbnails, reports, outbox, webhooks)
+apps/worker   Reserved BullMQ skeleton (not used yet; the API does all background work)
 packages/db       Prisma schema, migrations, seed, RLS, withTenant()
 packages/shared   Zod schemas, permissions, roles, statuses, job state machine, money helpers
 packages/config   Shared tsconfig and ESLint presets

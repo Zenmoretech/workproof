@@ -6,15 +6,15 @@ Do staging first, run the whole checklist there, then repeat for production.
 
 ## What runs
 
-| Part           | What it is                                                                                | Image                            | Needs                                           |
-| -------------- | ----------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
-| web            | The site (Next.js) on port 3000. Forwards `/api/v1/*` to the API.                         | `infra/docker/web.Dockerfile`    | the API                                         |
-| api            | The API (Express) on port 4000. Also runs timed work (sweeps, retries, automation rules). | `infra/docker/api.Dockerfile`    | Postgres, object storage, email                 |
-| worker         | Queue worker (BullMQ). Optional during the pilot: the API does the timed work.            | `infra/docker/worker.Dockerfile` | Redis, Postgres                                 |
-| Postgres 16    | All data. Row-level security keeps companies apart.                                       | managed service                  | daily backups + point-in-time recovery          |
-| Object storage | Evidence photos and files (private bucket, S3-compatible)                                 | managed service                  | versioning + replica                            |
-| Redis 7        | Rate-limit counters across several API servers; worker queues                             | managed service                  | only if more than one API server, or the worker |
-| Email (SMTP)   | Sign-in, approval, invoice and alert emails                                               | any SMTP provider                | SPF, DKIM, DMARC on the sending domain          |
+| Part           | What it is                                                                                     | Image                            | Needs                                           |
+| -------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| web            | The site (Next.js) on port 3000. Forwards `/api/v1/*` to the API.                              | `infra/docker/web.Dockerfile`    | the API                                         |
+| api            | The API (Express) on port 4000. Also runs timed work (sweeps, retries, automation, retention). | `infra/docker/api.Dockerfile`    | Postgres, object storage, email                 |
+| worker         | Not used yet (a reserved BullMQ skeleton). Do not deploy it: the API does all timed work.      | `infra/docker/worker.Dockerfile` | Redis, Postgres                                 |
+| Postgres 16    | All data. Row-level security keeps companies apart.                                            | managed service                  | daily backups + point-in-time recovery          |
+| Object storage | Evidence photos and files (private bucket, S3-compatible)                                      | managed service                  | versioning + replica                            |
+| Redis 7        | Rate-limit counters across several API servers; worker queues                                  | managed service                  | only if more than one API server, or the worker |
+| Email (SMTP)   | Sign-in, approval, invoice and alert emails                                                    | any SMTP provider                | SPF, DKIM, DMARC on the sending domain          |
 
 Only **web** is public. The API is reached through the site (`https://app.../api/v1`),
 so the session cookie stays first-party. Put a TLS-terminating load balancer in front
@@ -50,7 +50,11 @@ Postgres with a pool of 10 is far above the pilot's needs.
 ## 2. Object storage
 
 A private bucket (no public read), versioning on, replication to a second region,
-and an access key limited to that bucket (read, write; no delete where possible).
+and an access key limited to that bucket: read, write, list and delete (`s3:GetObject`,
+`s3:PutObject`, `s3:ListBucket`, `s3:DeleteObject`). Delete and list are used only by the
+retention clean-up (deleted evidence after 30 days, closed companies after 60 days; see
+`docs/legal/retention-schedule.md`). With versioning on, add a lifecycle rule that expires
+**noncurrent versions after 30 days**, or deleted files stay in the bucket as old versions.
 Allow the site's address in the bucket's CORS rules for `PUT` and `GET` (uploads go
 straight from the phone to the bucket with signed links).
 

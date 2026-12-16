@@ -108,8 +108,10 @@ companies' data.
 
 ## 9. When the subscription ends
 
-- The account becomes read-only and exportable for **30 days**.
-- Company Data is then deleted from the live system within **60 days**.
+- The account stays open for **30 days** so the Company can export its data (one file,
+  Settings → Company), then closes.
+- Company Data is then deleted from the live system **60 days** after closing (all
+  records and stored files), unless the Company is on legal hold.
 - Backups expire on their normal cycle (at most about **12 months**). Until then
   they are kept secure and used only for disaster recovery. Data is never restored
   from them for any other purpose.
