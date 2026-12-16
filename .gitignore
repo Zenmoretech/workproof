@@ -34,3 +34,6 @@ e2e/.auth
 
 # Evidence files kept by the local storage driver (development and tests only)
 .storage
+
+# Netlify CLI local state
+.netlify/

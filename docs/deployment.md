@@ -107,6 +107,23 @@ images with the git commit, so you always know what is running.
 
 Health checks: api `GET /api/v1/health` (200 = up); web `GET /login` (200).
 
+### Website on Netlify (instead of the web image)
+
+The website can be hosted on Netlify; the API still runs on a server or container
+host of its own. The build settings are in `netlify.toml` at the repository root,
+so the dashboard only needs:
+
+- **Base directory**: empty (the repository root). **Package directory**: `apps/web`.
+  Leave the build command and publish directory empty: `netlify.toml` sets them.
+- **Environment variables** (read when the site is built): `API_URL` (the API's public
+  address), `APP_URL` (the site's address; Netlify's own address is used if empty)
+  and `STORAGE_PUBLIC_ORIGIN` (the bucket's address).
+- Do **not** copy `.env.production` into Netlify: it holds the API's secrets, which the
+  website never needs. (`NODE_ENV=production` there would also skip the build tools;
+  `netlify.toml` guards against that.)
+- On the API, set `APP_URL` to the same site address. The API only accepts requests
+  from that address, so sign-in works on the main site, not on deploy previews.
+
 ## 5. Every release
 
 1. CI is green on the branch (tests, browser tests, image builds).

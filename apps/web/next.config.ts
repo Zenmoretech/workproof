@@ -4,7 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const isDev = process.env.NODE_ENV !== 'production';
-const appUrl = process.env.APP_URL ?? 'http://localhost:3000';
+// On Netlify, URL is the site's main address when APP_URL is not set.
+const appUrl = process.env.APP_URL ?? process.env.URL ?? 'http://localhost:3000';
 const apiOrigin = new URL(process.env.API_URL ?? 'http://localhost:4000').origin;
 const httpsOnly = appUrl.startsWith('https://');
 /**

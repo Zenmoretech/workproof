@@ -1,0 +1,23 @@
+# Netlify builds and hosts the website (apps/web) only. The API runs elsewhere
+# (see docs/deployment.md); point the site at it with API_URL below.
+#
+# Leave "Base directory" empty in the Netlify dashboard (this file sits at the
+# repository root, where pnpm-lock.yaml and the workspace are).
+
+[build]
+  command = "pnpm --filter @workproof/web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Install the build tools (TypeScript, Tailwind) even if NODE_ENV=production
+  # is set in the site's environment variables.
+  PNPM_FLAGS = "--prod=false"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Set these in Netlify → Site configuration → Environment variables (read when
+# the site is built):
+#   API_URL                the API's public address, e.g. https://api.example.com
+#   APP_URL                this site's address, e.g. https://app.example.com
+#   STORAGE_PUBLIC_ORIGIN  the file bucket's address, e.g. https://bucket.example.com
+# Backend secrets (DATABASE_URL, SESSION_SECRET, ...) do NOT belong here.
