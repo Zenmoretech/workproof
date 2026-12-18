@@ -374,7 +374,10 @@ describe.skipIf(process.env.DB_TESTS !== '1')('integrations with fake providers'
     });
     expect((await s.staff.post('/api/v1/calendar-feeds/me')).status).toBe(409);
     await connect(s, 'calendar', {});
+    // Two or more days ahead, on a weekday: staff do not work at weekends, so a
+    // weekend job would be refused as outside working hours.
     const soon = new Date(Date.now() + 2 * 86_400_000);
+    while (soon.getUTCDay() === 0 || soon.getUTCDay() === 6) soon.setUTCDate(soon.getUTCDate() + 1);
     soon.setUTCHours(4, 0, 0, 0);
     await newJob(s, {
       title: 'Boiler check, floor 2',
