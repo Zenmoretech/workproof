@@ -10,7 +10,7 @@ import {
 } from '@workproof/shared';
 import { email as mailer } from '../../adapters/email/provider';
 import { recordActivity } from '../../common/events/activity';
-import { logger } from '../../common/logger';
+import { taskFailed } from '../../common/error-reporting';
 import { activeMembersWith } from '../../common/members';
 import { companyModules } from '../../common/middleware/require-module';
 import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
@@ -610,7 +610,7 @@ export async function runAutomations(opts: { now?: Date; tenantIds?: string[] } 
         });
       } catch (err) {
         const message = (err as Error).message.slice(0, 500);
-        logger.error({ err: message, eventId: ev.id }, 'automation event failed');
+        taskFailed('automation-event', err, { eventId: ev.id }, 'automation event failed');
         await prisma.outboxEvent.update({
           where: { id: ev.id },
           // Five tries, then it is set aside with its error for a developer to look at.

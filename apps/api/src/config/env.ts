@@ -58,6 +58,15 @@ const envSchema = z.object({
    */
   METRICS_TOKEN: z.string().min(16).optional(),
   /**
+   * Error reporting (spec §11, §20) to Sentry or a Sentry-compatible service
+   * (e.g. GlitchTip). Unset: errors are only logged.
+   */
+  SENTRY_DSN: z.union([z.string().url(), z.literal('')]).optional(),
+  /** Shown on each report; defaults to NODE_ENV. */
+  SENTRY_ENVIRONMENT: z.string().optional(),
+  /** The deployed version (e.g. the git commit), shown on each report. */
+  SENTRY_RELEASE: z.string().optional(),
+  /**
    * Phone and browser alerts (spec §17) with Web Push. "webpush" needs a VAPID key
    * pair (npx web-push generate-vapid-keys); "log" only logs and hides the option;
    * "memory" is for tests.
@@ -70,10 +79,13 @@ const envSchema = z.object({
   /** Extra push service hosts to accept (comma-separated). Tests and private push servers only. */
   PUSH_EXTRA_HOSTS: z.string().optional(),
   /**
-   * Timed background work in this process: overdue sweeps, delivery retries and
-   * automation rules. With several API servers, leave it on in exactly one.
+   * Timed background work in this process: overdue sweeps, delivery retries, automation
+   * rules and retention. With several API servers, leave it on in exactly one; turn it off
+   * on every API server when the separate worker (dist/worker.js) runs it.
    */
   BACKGROUND_TASKS: z.enum(['on', 'off']).default('on'),
+  /** The separate worker (dist/worker.js): port for GET /health and /metrics. Unset: no port. */
+  WORKER_PORT: z.coerce.number().int().min(1).max(65_535).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
 });
 

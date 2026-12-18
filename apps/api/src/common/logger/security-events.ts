@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { countEvent } from '../metrics';
 import { logger } from './index';
 
 /**
@@ -20,6 +21,7 @@ export function logSecurityEvent(
   event: SecurityEvent,
   extra: Record<string, unknown> = {},
 ) {
+  countEvent('workproof_security_events_total', { event });
   logger.warn(
     {
       event,

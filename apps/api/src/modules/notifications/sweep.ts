@@ -1,7 +1,7 @@
 import { prisma, withTenant } from '@workproof/db';
 import { SCHEDULED_WORK_STATUSES } from '@workproof/shared';
 import { activeMembersWith } from '../../common/members';
-import { logger } from '../../common/logger';
+import { taskFailed } from '../../common/error-reporting';
 import { retryThumbnails } from '../evidence/thumbnails';
 import { generateDue } from '../recurring/recurring.service';
 import { retryEvents } from '../integrations/integrations.service';
@@ -91,7 +91,7 @@ export async function runSweeps(opts: { now?: Date; tenantIds?: string[] } = {})
           }),
         );
     } catch (err) {
-      logger.error({ err: (err as Error).message, tenantId }, 'notification sweep failed');
+      taskFailed('notification-sweep', err, { tenantId }, 'notification sweep failed');
     }
   }
 }

@@ -1,7 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { metricsEndpoint, recordMetrics } from './metrics';
+import { countEvent, metricsEndpoint, metricsFor, metricsText, recordMetrics } from './metrics';
 
 const app = express();
 app.use(recordMetrics);
@@ -30,5 +30,44 @@ describe('metrics (spec §20)', () => {
       (await request(app).get('/metrics').set('Authorization', 'Bearer wrong-token-wrong-token'))
         .status,
     ).toBe(404);
+  });
+});
+
+describe('alert counters and queue gauges (spec §20)', () => {
+  it('counts events by fixed labels and shows database gauges', async () => {
+    countEvent('workproof_security_events_total', { event: 'auth.failed' });
+    countEvent('workproof_security_events_total', { event: 'auth.failed' });
+    countEvent('workproof_background_task_failures_total', { task: 'retention' });
+    const text = await metricsFor(
+      'a-long-enough-test-token',
+      'Bearer a-long-enough-test-token',
+      async () => [{ name: 'workproof_outbox_pending', help: 'Waiting.', value: 7 }],
+    );
+    expect(text).toContain('workproof_security_events_total{event="auth.failed"} 2');
+    expect(text).toContain('workproof_background_task_failures_total{task="retention"} 1');
+    expect(text).toContain('# TYPE workproof_outbox_pending gauge\nworkproof_outbox_pending 7');
+  });
+
+  it('still answers when the gauges cannot be read, and refuses a wrong token', async () => {
+    const text = await metricsFor(
+      'a-long-enough-test-token',
+      'Bearer a-long-enough-test-token',
+      () => Promise.reject(new Error('database down')),
+    );
+    expect(text).toContain('workproof_process_uptime_seconds');
+    expect(await metricsFor('a-long-enough-test-token', 'Bearer nope', async () => [])).toBeNull();
+  });
+
+  it('counts unexpected request errors', async () => {
+    const { errorHandler } = await import('./errors/error-handler');
+    const failing = express();
+    failing.get('/boom', () => {
+      throw new Error('boom');
+    });
+    failing.use(errorHandler);
+    const res = await request(failing).get('/boom');
+    expect(res.status).toBe(500);
+    expect(res.body.error.message).not.toContain('boom');
+    expect(metricsText()).toMatch(/workproof_errors_total\{source="request"\} [1-9]/);
   });
 });

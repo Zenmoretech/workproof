@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { requestFailed } from '../error-reporting';
 import { logger } from '../logger';
 import { logSecurityEvent } from '../logger/security-events';
 import { AppError, type ErrorDetail } from './app-error';
@@ -29,6 +30,16 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     appError = new AppError('VALIDATION_ERROR', 'Request body is not valid JSON.');
   } else {
     logger.error({ err, requestId: req.id }, 'Unhandled error');
+    // Route pattern (never the raw URL with ids or link keys) and ids only.
+    requestFailed(err, {
+      tags: {
+        requestId: String(req.id),
+        route: req.route?.path ? `${req.baseUrl}${String(req.route.path)}` : undefined,
+        tenantId: req.auth?.tenantId,
+        userId: req.auth?.userId,
+      },
+      request: { method: req.method, url: req.originalUrl },
+    });
     appError = new AppError('INTERNAL_ERROR', 'Something went wrong. Please try again.');
   }
 

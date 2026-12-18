@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
+import { reportError } from '@/lib/error-reporting';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 
@@ -23,8 +24,12 @@ export function RouteError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // F-later: report to Sentry (spec §17). Never show the raw message to users.
+    // Reported to Sentry when configured (spec §20). Never show the raw message to users.
     console.error(error);
+    reportError(error, {
+      tags: { area: 'page', digest: error.digest },
+      request: { url: window.location.pathname },
+    });
   }, [error]);
 
   return <ErrorState reference={error.digest} onRetry={reset} />;

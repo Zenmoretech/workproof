@@ -3,6 +3,7 @@ import { Noto_Sans_Tamil, Plus_Jakarta_Sans } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { BrowserErrorReporting } from '@/components/shared/BrowserErrorReporting';
 import { ServiceWorkerRegister } from '@/components/shared/ServiceWorkerRegister';
 import './globals.css';
 
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorkerRegister />
+        <BrowserErrorReporting />
       </body>
     </html>
   );
