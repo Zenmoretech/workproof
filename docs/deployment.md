@@ -6,15 +6,22 @@ Do staging first, run the whole checklist there, then repeat for production.
 
 ## What runs
 
-| Part           | What it is                                                                                     | Image                            | Needs                                           |
-| -------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
-| web            | The site (Next.js) on port 3000. Forwards `/api/v1/*` to the API.                              | `infra/docker/web.Dockerfile`    | the API                                         |
-| api            | The API (Express) on port 4000. Also runs timed work (sweeps, retries, automation, retention). | `infra/docker/api.Dockerfile`    | Postgres, object storage, email                 |
-| worker         | Not used yet (a reserved BullMQ skeleton). Do not deploy it: the API does all timed work.      | `infra/docker/worker.Dockerfile` | Redis, Postgres                                 |
-| Postgres 16    | All data. Row-level security keeps companies apart.                                            | managed service                  | daily backups + point-in-time recovery          |
-| Object storage | Evidence photos and files (private bucket, S3-compatible)                                      | managed service                  | versioning + replica                            |
-| Redis 7        | Rate-limit counters across several API servers; worker queues                                  | managed service                  | only if more than one API server, or the worker |
-| Email (SMTP)   | Sign-in, approval, invoice and alert emails                                                    | any SMTP provider                | SPF, DKIM, DMARC on the sending domain          |
+| Part           | What it is                                                                            | Image                            | Needs                                        |
+| -------------- | ------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------- |
+| web            | The site (Next.js) on port 3000. Forwards `/api/v1/*` to the API.                     | `infra/docker/web.Dockerfile`    | the API                                      |
+| api            | The API (Express) on port 4000. Can also run the timed work (`BACKGROUND_TASKS=on`).  | `infra/docker/api.Dockerfile`    | Postgres, object storage, email              |
+| worker         | Optional. The timed work (sweeps, retries, automation, retention) in its own process. | `infra/docker/worker.Dockerfile` | Postgres, object storage, email (as the API) |
+| Postgres 16    | All data. Row-level security keeps companies apart.                                   | managed service                  | daily backups + point-in-time recovery       |
+| Object storage | Evidence photos and files (private bucket, S3-compatible)                             | managed service                  | versioning + replica                         |
+| Redis 7        | Rate-limit counters across several API servers                                        | managed service                  | only if more than one API server             |
+| Email (SMTP)   | Sign-in, approval, invoice and alert emails                                           | any SMTP provider                | SPF, DKIM, DMARC on the sending domain       |
+
+**API or worker for the timed work?** For the pilot, one API server with
+`BACKGROUND_TASKS=on` is enough and costs nothing extra. Add the worker when there are
+several API servers or the timed work should not share a server with requests: run it
+from the same build (`node dist/worker.js` in `apps/api`, or the worker image) with the
+API's environment variables, and set `BACKGROUND_TASKS=off` on every API server. It
+needs no Redis. Its health check is `GET /health` on `WORKER_PORT` (4100 in the image).
 
 Only **web** is public. The API is reached through the site (`https://app.../api/v1`),
 so the session cookie stays first-party. Put a TLS-terminating load balancer in front
@@ -60,7 +67,7 @@ straight from the phone to the bucket with signed links).
 
 ## 3. Settings (environment variables)
 
-Set these on the **api** (and worker). Keep secrets in the host's secret store and the
+Set these on the **api** (and the worker, if used: the same values). Keep secrets in the host's secret store and the
 team password manager, never in git.
 
 | Setting                                                                   | Value                                                                                              |
@@ -79,12 +86,15 @@ team password manager, never in git.
 | `EMAIL_FROM`                                                              | `WorkProof <no-reply@your-domain>`                                                                 |
 | `RATE_LIMIT_STORE`                                                        | `memory` with one API server; `redis` with several                                                 |
 | `REDIS_URL`                                                               | when Redis is used                                                                                 |
-| `BACKGROUND_TASKS`                                                        | `on` in exactly one API server, `off` in the others                                                |
+| `BACKGROUND_TASKS`                                                        | `on` in exactly one API server, `off` in the others; `off` everywhere when the worker runs         |
+| `WORKER_PORT`                                                             | worker only: port for `GET /health` (and `/metrics`); the worker image uses `4100`                 |
 | `BREACHED_PASSWORD_CHECK`                                                 | `hibp`                                                                                             |
 | `PUSH_TRANSPORT`                                                          | `webpush`                                                                                          |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                                   | `npx web-push generate-vapid-keys`, once per environment                                           |
 | `VAPID_SUBJECT`                                                           | `mailto:support@your-domain`                                                                       |
 | `METRICS_TOKEN`                                                           | 32+ random characters, for the monitoring scraper                                                  |
+| `SENTRY_DSN`                                                              | error reporting: the DSN of a Sentry (or GlitchTip) project for the API                            |
+| `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`                                    | optional: shown on each report (default: `NODE_ENV`; set the release to the git commit)            |
 | `CLAMAV_HOST`, `CLAMAV_PORT`                                              | a clamd sidecar, so uploads are virus-scanned                                                      |
 | `AI_PROVIDER`                                                             | `openai` (each company still connects its own key)                                                 |
 | `LOG_LEVEL`                                                               | `info`                                                                                             |
@@ -92,6 +102,9 @@ team password manager, never in git.
 The **web** image needs, at build time: `APP_URL`, `API_URL` (where the web server
 reaches the API, e.g. `http://api:4000`) and `STORAGE_PUBLIC_ORIGIN` (the bucket's
 address, so the browser may load photos from it). Changing them needs a rebuild.
+Optional, also at build time: `NEXT_PUBLIC_SENTRY_DSN` (a Sentry project for the
+website; this DSN is public by design, it can only send reports) and
+`NEXT_PUBLIC_SENTRY_ENVIRONMENT` / `NEXT_PUBLIC_SENTRY_RELEASE`.
 
 ## 4. Build and start
 
@@ -102,10 +115,11 @@ docker build -f infra/docker/web.Dockerfile -t workproof-web:<git sha> \
   --build-arg STORAGE_PUBLIC_ORIGIN=https://<bucket host> .
 ```
 
-CI builds all three images on every push (they are not pushed anywhere yet). Tag
+CI builds all three images (web, api, worker) on every push (they are not pushed anywhere yet). Tag
 images with the git commit, so you always know what is running.
 
-Health checks: api `GET /api/v1/health` (200 = up); web `GET /login` (200).
+Health checks: api `GET /api/v1/health` (200 = up); web `GET /login` (200); worker
+`GET /health` on `WORKER_PORT` (200).
 
 ### Website on Netlify (instead of the web image)
 
@@ -117,7 +131,7 @@ so the dashboard only needs:
   Leave the build command and publish directory empty: `netlify.toml` sets them.
 - **Environment variables** (read when the site is built): `API_URL` (the API's public
   address), `APP_URL` (the site's address; Netlify's own address is used if empty)
-  and `STORAGE_PUBLIC_ORIGIN` (the bucket's address).
+  and `STORAGE_PUBLIC_ORIGIN` (the bucket's address). Optional: `NEXT_PUBLIC_SENTRY_DSN`.
 - Do **not** copy `.env.production` into Netlify: it holds the API's secrets, which the
   website never needs. (`NODE_ENV=production` there would also skip the build tools;
   `netlify.toml` guards against that.)
@@ -132,7 +146,7 @@ so the dashboard only needs:
    running (add columns and tables first; remove old ones a release later), so the
    old servers keep working during the switch. If a release cannot follow that rule,
    stop the api for the few seconds of the migration.
-4. Roll out the new api, then the new web.
+4. Roll out the new api (and worker, if used), then the new web.
 5. Smoke test: sign in, open a job with photos, open the dispatch board, check
    `GET /api/v1/health`, watch the error rate for 15 minutes.
 
@@ -146,6 +160,8 @@ if a migration itself is wrong, restore from backup (backup runbook) or ship a f
 - [ ] TLS on the site; `http://` redirects to `https://`.
 - [ ] SPF, DKIM and DMARC pass for the sending domain (send a test sign-up email).
 - [ ] `METRICS_TOKEN` set and alerts configured (docs/runbooks/incident-response.md, "Alerts").
+- [ ] Error reporting on: `SENTRY_DSN` on the API and `NEXT_PUBLIC_SENTRY_DSN` on the
+      website, and a test error seen in the Sentry project.
 - [ ] `BREACHED_PASSWORD_CHECK=hibp`, `CLAMAV_HOST` set, `PUSH_TRANSPORT=webpush`.
 - [ ] The load test run against staging (docs/runbooks/load-testing.md).
 - [ ] A security contact email published in SECURITY.md.

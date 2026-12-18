@@ -7,12 +7,14 @@ import { authenticate } from '../../common/middleware/authenticate';
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
-import { withTenant } from '@workproof/db';
+import { prisma, withTenant } from '@workproof/db';
+import { sendPdf } from '../../common/pdf/send';
+import { reportPdf } from './report-pdf';
 import * as service from './reports.service';
 
 /**
- * /api/v1/reports (spec F13). JSON for screens (report.read); CSV downloads need
- * report.export (spec §6.10) and are recorded in the activity log.
+ * /api/v1/reports (spec F13). JSON for screens (report.read); CSV and PDF downloads
+ * need report.export (spec §6.10) and are recorded in the activity log.
  */
 export const reportsRouter = Router();
 
@@ -47,7 +49,7 @@ for (const [name, run] of Object.entries(REPORTS)) {
         throw AppError.forbidden();
       }
       const result = await run(auth, q);
-      if (q.format !== 'csv') return ok(req, res, result);
+      if (q.format === 'json') return ok(req, res, result);
       if (!auth.permissions.has('report.export')) throw AppError.forbidden();
       await withTenant(auth.tenantId, (tx) =>
         recordActivity(tx, {
@@ -56,22 +58,24 @@ for (const [name, run] of Object.entries(REPORTS)) {
           entityType: 'tenant',
           entityId: auth.tenantId,
           action: 'report.exported',
-          metadata: { report: name, from: q.from, to: q.to },
+          metadata: { report: name, from: q.from, to: q.to, format: q.format },
           requestId: String(req.id),
         }),
       );
+      const tables = service.tablesFor(name, result as unknown as Record<string, unknown>);
+      if (q.format === 'pdf') {
+        const { name: company } = await prisma.tenant.findUniqueOrThrow({
+          where: { id: auth.tenantId },
+          select: { name: true },
+        });
+        return sendPdf(res, await reportPdf(name, company, result.meta, tables));
+      }
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader(
         'Content-Disposition',
         `attachment; filename="${name}-${q.from}-to-${q.to}.csv"`,
       );
-      return res.send(
-        service.toCsv(
-          name,
-          result.meta,
-          service.tablesFor(name, result as unknown as Record<string, unknown>),
-        ),
-      );
+      return res.send(service.toCsv(name, result.meta, tables));
     },
   );
 }

@@ -21,6 +21,7 @@ import type { AuthContext } from '../../types/express';
 import { textCustomer } from '../integrations/outbound';
 import { jobScope } from '../jobs/jobs.policy';
 import { checkoutProvider, payUrl } from '../online-payments/online-payments.service';
+import { invoicePdf, type PdfLanguage } from './invoice-pdf';
 import { deliverNotifications, queueNotifications } from '../notifications/notifications.service';
 import {
   activeCustomer,
@@ -189,6 +190,36 @@ export async function get(auth: AuthContext, id: string) {
     ['ISSUED', 'PARTIALLY_PAID', 'OVERDUE'].includes(d.status) && Number(d.balanceDue) > 0;
   const online = open && !!(await checkoutProvider(auth.tenantId));
   return { ...d, payUrl: online ? payUrl(auth.tenantId, id) : null };
+}
+
+/**
+ * The invoice as a PDF file (spec §5 "downloadable document"). For staff
+ * (GET /invoices/:id/pdf, same scope as viewing it), for a signed-in customer
+ * (GET /portal/invoices/:id/pdf, only their own) and for a pay link holder
+ * (GET /pay/:token/pdf). Drafts have no document yet.
+ */
+export async function pdf(
+  who: { auth: AuthContext } | { tenantId: string; customerId?: string },
+  id: string,
+  lang: PdfLanguage,
+) {
+  const tenantId = 'auth' in who ? who.auth.tenantId : who.tenantId;
+  const d = await finish(
+    withTenant(tenantId, (tx) => dto(tx, 'auth' in who ? who.auth : null, id)),
+  );
+  if ('customerId' in who && who.customerId && d.customer.id !== who.customerId)
+    throw AppError.notFound('Invoice');
+  if (d.status === 'DRAFT') {
+    if ('auth' in who) throw new AppError('CONFLICT', 'Issue the invoice before downloading it.');
+    throw AppError.notFound('Invoice');
+  }
+  const company = await withTenant(tenantId, (tx) =>
+    tx.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { name: true, countryCode: true, timezone: true },
+    }),
+  );
+  return invoicePdf(d, company, lang);
 }
 
 export function create(ctx: Ctx, input: CreateInvoiceInput) {

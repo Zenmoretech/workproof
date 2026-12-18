@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { DownloadPdfLink } from '@/components/shared/DownloadPdfLink';
 import { DocumentView } from '@/features/finance/components/DocumentView';
 import { PrintButton } from '@/features/finance/components/PrintButton';
 import type { Invoice } from '@/features/finance/types';
@@ -17,6 +18,8 @@ export default async function InvoiceDocumentPage({
 }) {
   const me = await requireSession();
   const t = await getTranslations('finance');
+  const tc = await getTranslations('common');
+  const locale = await getLocale();
   const { invoiceId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) notFound();
   const invoice = await serverGet<Invoice>(`/invoices/${invoiceId}`);
@@ -24,8 +27,12 @@ export default async function InvoiceDocumentPage({
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 bg-background p-6 print:p-0">
-      <div className="print:hidden">
+      <div className="flex flex-wrap gap-3 print:hidden">
         <PrintButton />
+        <DownloadPdfLink
+          href={`/api/v1/invoices/${invoice.id}/pdf?lang=${locale === 'ta' ? 'ta' : 'en'}`}
+          label={tc('downloadPdf')}
+        />
       </div>
       <header className="flex flex-wrap justify-between gap-4">
         <div>

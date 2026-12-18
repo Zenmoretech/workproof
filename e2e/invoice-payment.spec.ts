@@ -87,6 +87,18 @@ test.describe('invoice and payment', () => {
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
 
+    // The PDF document is a real download from the built API (fonts included).
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: 'Download PDF' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^invoice-INV-\d+\.pdf$/);
+    const pdf = await page.request.get(
+      (await page.getByRole('link', { name: 'Download PDF' }).getAttribute('href'))!,
+    );
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
     // The printable copy.
     await page.getByRole('link', { name: 'Printable invoice' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /Invoice INV-\d+/ })).toBeVisible(

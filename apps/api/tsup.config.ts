@@ -1,7 +1,8 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/server.ts'],
+  // server.js answers requests; worker.js runs the timed background work on its own.
+  entry: ['src/server.ts', 'src/worker.ts'],
   format: ['esm'],
   target: 'node22',
   platform: 'node',

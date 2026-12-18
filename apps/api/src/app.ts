@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { errorHandler, notFoundHandler } from './common/errors/error-handler';
 import { logger, maskUrlTokens } from './common/logger';
 import { metricsEndpoint, recordMetrics } from './common/metrics';
+import { queueGauges } from './common/queue-gauges';
 import { csrfOriginCheck } from './common/middleware/csrf';
 import { requestId } from './common/middleware/request-id';
 import { env } from './config/env';
@@ -20,7 +21,7 @@ export function createApp() {
   app.use(requestId);
   app.use(recordMetrics);
   // Monitoring (spec §20): exists only when METRICS_TOKEN is set; wrong token = 404.
-  if (env.METRICS_TOKEN) app.get('/metrics', metricsEndpoint(env.METRICS_TOKEN));
+  if (env.METRICS_TOKEN) app.get('/metrics', metricsEndpoint(env.METRICS_TOKEN, queueGauges));
   app.use(
     pinoHttp({
       logger,

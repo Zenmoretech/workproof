@@ -18,6 +18,32 @@ interface Series {
 const requests = new Map<string, Series>();
 const started = Date.now();
 
+/**
+ * Event counters for alerts (spec §20): errors, failed background tasks and
+ * security events (failed sign-ins, permission denials, rate limits). Labels
+ * are fixed names chosen in code, never user data.
+ */
+const COUNTERS = {
+  workproof_errors_total: 'Unexpected errors, by where they happened.',
+  workproof_background_task_failures_total: 'Failed runs of timed background work, by task.',
+  workproof_security_events_total:
+    'Security events: failed sign-ins, permission denials, rate limits.',
+} as const;
+type CounterName = keyof typeof COUNTERS;
+const counters = new Map<CounterName, Map<string, number>>();
+
+export function countEvent(name: CounterName, labels: Record<string, string>) {
+  const key = Object.entries(labels)
+    .map(([k, v]) => `${k}="${v.replace(/["\\\n]/g, '')}"`)
+    .join(',');
+  let series = counters.get(name);
+  if (!series) counters.set(name, (series = new Map()));
+  series.set(key, (series.get(key) ?? 0) + 1);
+}
+
+/** Extra gauges read at scrape time, e.g. queue depth from the database. */
+export type GaugeReader = () => Promise<{ name: string; help: string; value: number }[]>;
+
 function labelsOf(req: Request, res: Response) {
   // The matched route pattern (e.g. /api/v1/jobs/:id), never the raw URL with ids.
   const route = req.route?.path ? `${req.baseUrl}${String(req.route.path)}` : 'unmatched';
@@ -43,7 +69,7 @@ export const recordMetrics: RequestHandler = (req, res, next) => {
   next();
 };
 
-export function metricsText() {
+export function metricsText(gauges: { name: string; help: string; value: number }[] = []) {
   const lines = [
     '# HELP workproof_http_requests_total HTTP requests by route, method and status class.',
     '# TYPE workproof_http_requests_total counter',
@@ -61,6 +87,12 @@ export function metricsText() {
     lines.push(`workproof_http_request_duration_seconds_sum{${k}} ${s.sum.toFixed(6)}`);
     lines.push(`workproof_http_request_duration_seconds_count{${k}} ${s.count}`);
   }
+  for (const [name, help] of Object.entries(COUNTERS) as [CounterName, string][]) {
+    lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} counter`);
+    for (const [k, v] of counters.get(name) ?? []) lines.push(`${name}{${k}} ${v}`);
+  }
+  for (const g of gauges)
+    lines.push(`# HELP ${g.name} ${g.help}`, `# TYPE ${g.name} gauge`, `${g.name} ${g.value}`);
   const mem = process.memoryUsage();
   lines.push(
     '# TYPE workproof_process_uptime_seconds gauge',
@@ -73,12 +105,28 @@ export function metricsText() {
   return `${lines.join('\n')}\n`;
 }
 
-/** GET /metrics, only with `Authorization: Bearer <METRICS_TOKEN>`. */
-export function metricsEndpoint(token: string) {
+/**
+ * The metrics text for a request carrying `Authorization: Bearer <token>`, or
+ * null when the header is missing or wrong. Used by the API and the worker.
+ */
+export async function metricsFor(
+  token: string,
+  authorization: string | undefined,
+  readGauges?: GaugeReader,
+): Promise<string | null> {
   const expected = Buffer.from(`Bearer ${token}`);
-  return (req: Request, res: Response, next: NextFunction) => {
-    const given = Buffer.from(req.get('authorization') ?? '');
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) return next();
-    res.type('text/plain; version=0.0.4').send(metricsText());
+  const given = Buffer.from(authorization ?? '');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  // A database hiccup must not hide the other metrics.
+  const gauges = readGauges ? await readGauges().catch(() => []) : [];
+  return metricsText(gauges);
+}
+
+/** GET /metrics, only with `Authorization: Bearer <METRICS_TOKEN>`. */
+export function metricsEndpoint(token: string, readGauges?: GaugeReader) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const body = await metricsFor(token, req.get('authorization'), readGauges);
+    if (body === null) return next();
+    res.type('text/plain; version=0.0.4').send(body);
   };
 }

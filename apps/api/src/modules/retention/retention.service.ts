@@ -1,6 +1,7 @@
 import { prisma, withTenant } from '@workproof/db';
 import { storage } from '../../adapters/storage/s3';
 import { recordActivity } from '../../common/events/activity';
+import { taskFailed } from '../../common/error-reporting';
 import { logger } from '../../common/logger';
 import { thumbnailKeyFor } from '../evidence/thumbnails';
 
@@ -226,7 +227,7 @@ export async function purgeClosedAccounts(now = new Date()) {
       logger.info({ tenantId: t.id, rows }, 'closed company deleted');
       purged += 1;
     } catch (err) {
-      logger.error({ err: (err as Error).message, tenantId: t.id }, 'company deletion failed');
+      taskFailed('company-deletion', err, { tenantId: t.id }, 'company deletion failed');
     }
   }
   return purged;
@@ -241,7 +242,7 @@ export async function runRetention(opts: { now?: Date; tenantIds?: string[] } = 
   try {
     await clearExpiredSecurityRows(now);
   } catch (err) {
-    logger.error({ err: (err as Error).message }, 'security row clean-up failed');
+    taskFailed('security-row-cleanup', err, {}, 'security row clean-up failed');
   }
 
   const tenants = await prisma.tenant.findMany({
@@ -257,7 +258,7 @@ export async function runRetention(opts: { now?: Date; tenantIds?: string[] } = 
       await purgeDeletedEvidence(id, now);
       await clearOldProviderEvents(id, now);
     } catch (err) {
-      logger.error({ err: (err as Error).message, tenantId: id }, 'retention run failed');
+      taskFailed('retention', err, { tenantId: id }, 'retention run failed');
     }
   }
 
@@ -265,7 +266,7 @@ export async function runRetention(opts: { now?: Date; tenantIds?: string[] } = 
     await closeDueAccounts(now);
     await purgeClosedAccounts(now);
   } catch (err) {
-    logger.error({ err: (err as Error).message }, 'account closure run failed');
+    taskFailed('account-closure', err, {}, 'account closure run failed');
   }
 }
 

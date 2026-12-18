@@ -11,19 +11,19 @@ Postgres, Redis and MinIO, and CI is green.
 
 ## Decisions
 
-| Area       | Decision                                                                                     |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| Repo       | pnpm workspaces + Turborepo. Internal packages (`db`, `shared`) ship TypeScript source.      |
-| Web        | Next.js 15 App Router, React 19, Tailwind CSS 3 + shadcn/ui conventions, next-intl (en, ta). |
-| API        | Express 5 modular monolith under `/api/v1`, bundled with tsup for production.                |
-| Worker     | BullMQ on Redis, one queue per processor.                                                    |
-| ORM        | Prisma 6 (spec allowed Prisma or Sequelize).                                                 |
-| Validation | Zod schemas in `packages/shared`, shared by web forms and API requests.                      |
-| Tenancy    | `tenant_id` on every tenant-owned row + Postgres RLS (`FORCE`) via `withTenant()`.           |
-| Money      | `decimal.js` in code, `NUMERIC` in the DB, ISO 4217 code on every amount.                    |
-| Errors     | Spec §13 shape: `{ error: { code, message, details?, requestId } }`.                         |
-| Locale     | Cookie-based (`NEXT_LOCALE`), no `/en` or `/ta` URL prefix.                                  |
-| Passwords  | Argon2id (`@node-rs/argon2`) if WorkProof runs its own auth (see open item 1).               |
+| Area       | Decision                                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo       | pnpm workspaces + Turborepo. Internal packages (`db`, `shared`) ship TypeScript source.                                                       |
+| Web        | Next.js 15 App Router, React 19, Tailwind CSS 3 + shadcn/ui conventions, next-intl (en, ta).                                                  |
+| API        | Express 5 modular monolith under `/api/v1`, bundled with tsup for production.                                                                 |
+| Worker     | Changed (Dec 2026): no BullMQ/Redis. Timed work uses database tables (outbox, claimed rows), runs in the API or in `apps/api/dist/worker.js`. |
+| ORM        | Prisma 6 (spec allowed Prisma or Sequelize).                                                                                                  |
+| Validation | Zod schemas in `packages/shared`, shared by web forms and API requests.                                                                       |
+| Tenancy    | `tenant_id` on every tenant-owned row + Postgres RLS (`FORCE`) via `withTenant()`.                                                            |
+| Money      | `decimal.js` in code, `NUMERIC` in the DB, ISO 4217 code on every amount.                                                                     |
+| Errors     | Spec §13 shape: `{ error: { code, message, details?, requestId } }`.                                                                          |
+| Locale     | Cookie-based (`NEXT_LOCALE`), no `/en` or `/ta` URL prefix.                                                                                   |
+| Passwords  | Argon2id (`@node-rs/argon2`) if WorkProof runs its own auth (see open item 1).                                                                |
 
 ### RLS scope in Phase 0
 

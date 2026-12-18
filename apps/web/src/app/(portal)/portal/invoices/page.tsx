@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Receipt } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { DownloadPdfLink } from '@/components/shared/DownloadPdfLink';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDay } from '@/features/jobs/time';
 import type { PortalInvoice } from '@/features/portal/types';
@@ -17,6 +18,7 @@ export default async function PortalInvoicesPage() {
   const t = await getTranslations('portal.invoices');
   const td = await getTranslations('portal.documents');
   const tf = await getTranslations('finance.status');
+  const tc = await getTranslations('common');
   const locale = await getLocale();
   const invoices = (await serverGet<PortalInvoice[]>('/portal/invoices')) ?? [];
 
@@ -88,6 +90,10 @@ export default async function PortalInvoicesPage() {
                     </dd>
                   </dl>
                   {i.terms && <p className="text-sm text-muted-foreground">{i.terms}</p>}
+                  <DownloadPdfLink
+                    href={`/api/v1/portal/invoices/${i.id}/pdf?lang=${locale === 'ta' ? 'ta' : 'en'}`}
+                    label={tc('downloadPdf')}
+                  />
                   {i.payPath && (
                     <a
                       href={i.payPath}

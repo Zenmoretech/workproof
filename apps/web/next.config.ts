@@ -15,6 +15,16 @@ const httpsOnly = appUrl.startsWith('https://');
 const storageOrigin = process.env.STORAGE_PUBLIC_ORIGIN
   ? new URL(process.env.STORAGE_PUBLIC_ORIGIN).origin
   : '';
+/** Error reports (spec §20) go from the browser straight to the Sentry-compatible service. */
+const errorReportOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SENTRY_DSN
+      ? new URL(process.env.NEXT_PUBLIC_SENTRY_DSN).origin
+      : '';
+  } catch {
+    return '';
+  }
+})();
 
 /**
  * Content Security Policy (spec §19). Scripts and styles may only come from this
@@ -31,7 +41,7 @@ const cspFor = (formAction: string) =>
     `img-src 'self' data: blob: ${storageOrigin}`.trim(),
     `media-src 'self' blob: ${storageOrigin}`.trim(),
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin}${storageOrigin ? ` ${storageOrigin}` : ''}${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' ${apiOrigin}${storageOrigin ? ` ${storageOrigin}` : ''}${errorReportOrigin ? ` ${errorReportOrigin}` : ''}${isDev ? ' ws:' : ''}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "frame-ancestors 'none'",

@@ -27,6 +27,16 @@ test.describe('reports', () => {
     const res = await page.request.get((await csv.getAttribute('href'))!);
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain('text/csv');
+
+    // And as a PDF.
+    const pdf = await page.request.get(
+      (await page.getByRole('link', { name: 'Download PDF' }).getAttribute('href'))!,
+    );
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+    expect(pdf.headers()['content-disposition']).toMatch(
+      /receivables-2031-01-01-to-2031-01-31\.pdf/,
+    );
   });
 
   test('an integration is connected without showing its secret again', async ({ page }) => {

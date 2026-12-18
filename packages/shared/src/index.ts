@@ -25,3 +25,4 @@ export * from './schemas/project';
 export * from './schemas/portal';
 export * from './schemas/custom-field';
 export * from './schemas/automation';
+export * from './error-reporting';
