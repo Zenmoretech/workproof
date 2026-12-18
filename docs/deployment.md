@@ -1,7 +1,9 @@
 # Deploying WorkProof (staging and production)
 
-For whoever sets up hosting. The hosting provider is still an open decision
-(docs/adr/0001), so this guide names what each part needs, not a vendor.
+For whoever sets up hosting. This guide names what each part needs, not a vendor.
+**The chosen hosts are Vercel (website), Railway (API) and Neon (database), with
+Cloudflare R2 for files: follow docs/hosting-vercel-railway-neon.md step by step.**
+This page is the reference behind it (and for any other host).
 Do staging first, run the whole checklist there, then repeat for production.
 
 ## What runs
@@ -86,6 +88,7 @@ team password manager, never in git.
 | `EMAIL_FROM`                                                              | `WorkProof <no-reply@your-domain>`                                                                 |
 | `RATE_LIMIT_STORE`                                                        | `memory` with one API server; `redis` with several                                                 |
 | `REDIS_URL`                                                               | when Redis is used                                                                                 |
+| `TRUST_PROXY`                                                             | proxies in front of the API: `1` behind one load balancer, `2` behind Vercel + Railway             |
 | `BACKGROUND_TASKS`                                                        | `on` in exactly one API server, `off` in the others; `off` everywhere when the worker runs         |
 | `WORKER_PORT`                                                             | worker only: port for `GET /health` (and `/metrics`); the worker image uses `4100`                 |
 | `BREACHED_PASSWORD_CHECK`                                                 | `hibp`                                                                                             |

@@ -4,8 +4,13 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const isDev = process.env.NODE_ENV !== 'production';
-// On Netlify, URL is the site's main address when APP_URL is not set.
-const appUrl = process.env.APP_URL ?? process.env.URL ?? 'http://localhost:3000';
+// When APP_URL is not set: the site's main address on Vercel (no scheme) or Netlify (URL).
+const appUrl =
+  process.env.APP_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.URL) ??
+  'http://localhost:3000';
 const apiOrigin = new URL(process.env.API_URL ?? 'http://localhost:4000').origin;
 const httpsOnly = appUrl.startsWith('https://');
 /**

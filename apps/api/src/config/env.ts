@@ -7,7 +7,15 @@ const envSchema = z.object({
    * NODE_ENV: staging runs production builds but must never hold real customer data.
    */
   APP_ENV: z.enum(['local', 'development', 'staging', 'production']).default('local'),
+  /** Port to listen on. Hosts that assign one in PORT (Railway, Render, Heroku) need nothing set. */
   API_PORT: z.coerce.number().int().positive().default(4000),
+  /**
+   * How many proxies sit in front of the API and add the client's address to
+   * X-Forwarded-For. 1 behind one load balancer; 2 when the website's host forwards
+   * /api/v1 to the API's host (e.g. Vercel in front of Railway), so rate limits and
+   * sign-in records see the visitor's address, not the website server's.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   APP_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
@@ -93,7 +101,10 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Parse once at startup and fail fast with a readable message. */
 function loadEnv(): Env {
-  const parsed = envSchema.safeParse(process.env);
+  const parsed = envSchema.safeParse({
+    ...process.env,
+    API_PORT: process.env.API_PORT || process.env.PORT || undefined,
+  });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Invalid environment variables:\n${issues.join('\n')}`);

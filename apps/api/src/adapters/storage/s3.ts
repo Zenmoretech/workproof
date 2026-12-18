@@ -156,15 +156,37 @@ export async function ensureLocalDir(key: string) {
 // S3-compatible buckets
 // ---------------------------------------------------------------------------
 
-function s3Storage(): ObjectStorage {
+interface S3Settings {
+  region: string;
+  endpoint?: string;
+  bucket: string;
+  accessKey?: string;
+  secretKey?: string;
+}
+
+const s3FromEnv: S3Settings = {
+  region: env.S3_REGION,
+  endpoint: env.S3_ENDPOINT,
+  bucket: env.S3_BUCKET,
+  accessKey: env.S3_ACCESS_KEY,
+  secretKey: env.S3_SECRET_KEY,
+};
+
+/** Exported for tests; the app uses `storage` below. */
+export function s3Storage(cfg: S3Settings = s3FromEnv): ObjectStorage {
   const client = new S3Client({
-    region: env.S3_REGION,
-    ...(env.S3_ENDPOINT ? { endpoint: env.S3_ENDPOINT, forcePathStyle: true } : {}),
-    ...(env.S3_ACCESS_KEY && env.S3_SECRET_KEY
-      ? { credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY } }
+    region: cfg.region,
+    ...(cfg.endpoint ? { endpoint: cfg.endpoint, forcePathStyle: true } : {}),
+    // By default the SDK puts a checksum of an empty body into signed upload links,
+    // so the phone's real upload would be refused. Checksums only where S3 requires
+    // them (e.g. bulk delete); this also suits S3-compatible stores such as R2.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+    ...(cfg.accessKey && cfg.secretKey
+      ? { credentials: { accessKeyId: cfg.accessKey, secretAccessKey: cfg.secretKey } }
       : {}),
   });
-  const Bucket = env.S3_BUCKET;
+  const Bucket = cfg.bucket;
   return {
     async uploadUrl(key, o) {
       const url = await getSignedUrl(

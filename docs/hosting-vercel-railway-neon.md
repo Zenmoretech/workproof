@@ -1,0 +1,193 @@
+# Hosting on Vercel, Railway and Neon
+
+Step-by-step set-up for the chosen hosts. It needs no command line, except the
+one-off random values in step 0. Do it once for **staging** (test data only),
+check everything works, then repeat for **production**.
+
+| Part             | Host                                | What runs there                                                 |
+| ---------------- | ----------------------------------- | --------------------------------------------------------------- |
+| Website          | **Vercel**                          | `apps/web` (Next.js). Forwards `/api/v1/*` to the API.          |
+| API              | **Railway**                         | `apps/api`, built from `infra/docker/api.Dockerfile`            |
+| Database         | **Neon**                            | Postgres                                                        |
+| Photos and files | **Cloudflare R2** (S3-compatible)   | Evidence photos, documents, thumbnails (private bucket)         |
+| Email            | any SMTP service (e.g. **Brevo**)   | Sign-up, invitation, approval and invoice emails                |
+| Card payments    | **Stripe** (test mode first), later | Set per company in the app, not here (see the end of the guide) |
+
+Pick the **same region** everywhere, close to the users: Singapore (Neon "AWS Asia
+Pacific (Singapore)", Railway "Southeast Asia", Vercel `sin1`, already set in
+`apps/web/vercel.json`).
+
+Settings files already in the repository: `railway.json` (how Railway builds,
+migrates and health-checks the API) and `apps/web/vercel.json` (website region).
+
+## 0. Make three random values
+
+Keep them in the team password manager. Never put them in git or in chat.
+
+- `SESSION_SECRET`: 48+ random characters.
+- `APP_DB_PASSWORD`: 32+ random letters and digits (Neon wants long passwords).
+- `METRICS_TOKEN` (optional): 32+ random characters.
+
+Any password generator works (letters and digits only, to keep connection strings simple).
+
+## 1. Neon (database)
+
+1. Create a project: Postgres 17 (16 also works), region Singapore. The database is
+   called `neondb` and its owner `neondb_owner`.
+2. Open **SQL Editor** and create the login the API uses. Row-level security applies
+   to this login, which keeps companies apart. The owner login would bypass it, so
+   the API never uses it:
+   ```sql
+   CREATE ROLE workproof_app LOGIN PASSWORD '<APP_DB_PASSWORD>'
+     NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+   GRANT CONNECT ON DATABASE neondb TO workproof_app;
+   ```
+3. From **Connect**, copy two connection strings. Remove `&channel_binding=require`
+   if it is there; keep `sslmode=require`.
+   - **Owner, direct** (Connection pooling **off**), for migrations. This becomes
+     `DIRECT_URL`:
+     `postgresql://neondb_owner:<owner password>@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+   - **App login, pooled** (pooling **on**: the host has `-pooler`). Put
+     `workproof_app` and its password in place of the owner. This becomes
+     `DATABASE_URL`:
+     `postgresql://workproof_app:<APP_DB_PASSWORD>@ep-xxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&pgbouncer=true&connection_limit=10&connect_timeout=15`
+4. Backups: Neon keeps a restore window (point-in-time restore). On a paid plan, set
+   it to 7 days or more for production. Practise one restore on staging
+   (docs/runbooks/backup-and-restore.md).
+
+The tables are created by Railway before each deploy (step 4); nothing else to run here.
+
+## 2. Cloudflare R2 (photos and files)
+
+1. In Cloudflare, open **R2** and create a bucket, e.g. `workproof-evidence`, with
+   location hint Asia-Pacific. Leave public access **off**.
+2. **Manage API tokens**, then create an **Account API token** with **Object Read & Write**,
+   limited to this bucket. Copy the **Access Key ID**, **Secret Access Key** and the
+   **S3 endpoint** `https://<account id>.r2.cloudflarestorage.com`.
+3. Bucket **Settings**, then **CORS policy**. Phones upload straight to the bucket, so
+   allow the website's address (fill it in after step 5; add the staging and
+   production addresses):
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://<your site>.vercel.app"],
+       "AllowedMethods": ["GET", "PUT"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+(Cloudinary is not S3-compatible, so the app cannot use it without new code; R2 needs none.)
+
+## 3. Email (SMTP)
+
+Any SMTP service works. Example, Brevo: create an account, verify the sender address
+(better: your own domain, with SPF, DKIM and DMARC), then **SMTP & API** gives a
+login and key. The settings are:
+
+- `SMTP_URL` = `smtp://<login>:<smtp key>@smtp-relay.brevo.com:587`
+- `EMAIL_FROM` = `WorkProof <no-reply@your-domain>`
+
+Without email, nobody can confirm their address, invite staff or receive invoices.
+
+## 4. Railway (API)
+
+1. **New project**, then **Deploy from GitHub repo**, then `Zenmoretech/workproof`. Railway reads
+   `railway.json`: it builds the API image, runs the database migrations before each
+   deploy, and checks `GET /api/v1/health`.
+2. Service **Settings**: region Southeast Asia; **Networking**, then **Generate domain**
+   (e.g. `workproof-api-production.up.railway.app`). Railway sets the port itself.
+3. **Variables** (paste with the Raw Editor):
+
+   ```
+   NODE_ENV=production
+   APP_ENV=staging            # production for the real one
+   APP_URL=https://<your site>.vercel.app
+   DATABASE_URL=<app login, pooled, from step 1>
+   DIRECT_URL=<owner, direct, from step 1>
+   SESSION_SECRET=<from step 0>
+   TRUST_PROXY=2
+   BACKGROUND_TASKS=on
+   STORAGE_DRIVER=s3
+   S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+   S3_REGION=auto
+   S3_BUCKET=workproof-evidence
+   S3_ACCESS_KEY=<from step 2>
+   S3_SECRET_KEY=<from step 2>
+   EMAIL_TRANSPORT=smtp
+   SMTP_URL=<from step 3>
+   EMAIL_FROM=WorkProof <no-reply@your-domain>
+   ```
+
+   Optional: `METRICS_TOKEN`, `SENTRY_DSN` (error reports), and the phone alert keys
+   `PUSH_TRANSPORT=webpush`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
+   (`npx web-push generate-vapid-keys`). Not needed: Redis, the separate worker,
+   ClamAV (uploads are then marked "not scanned").
+
+   Why `TRUST_PROXY=2`: visitors reach the API through Vercel and then Railway's
+   proxy, so the API looks two steps back for the visitor's address. Rate limits
+   and sign-in records then see the visitor, not Vercel.
+
+4. Deploy. In the deploy log, the pre-deploy step applies the migrations; the deploy
+   turns green when `/api/v1/health` answers. Open
+   `https://<railway domain>/api/v1/health` to check it says `ok`.
+
+## 5. Vercel (website)
+
+1. **Add New**, then **Project**, then import `Zenmoretech/workproof`.
+2. **Root Directory**: `apps/web` (keep "Include files outside the root directory" on).
+   Framework: Next.js. Leave the build and install commands as detected (pnpm).
+3. **Environment variables** (read at build time; redeploy after changing them):
+   - `API_URL` = `https://<railway domain>` (no `/api/v1`)
+   - `STORAGE_PUBLIC_ORIGIN` = `https://<account id>.r2.cloudflarestorage.com`
+   - `APP_URL` = the site's address (optional: Vercel's production address is used if empty)
+   - Optional: `NEXT_PUBLIC_SENTRY_DSN` (error reports from the website)
+   - Do **not** set `NODE_ENV` or copy the API's secrets here.
+4. Deploy. Open the site; `/login` should load.
+
+Sign-in works on the main address only. Vercel's per-branch preview addresses are
+refused by the API's cross-site check, which is on purpose.
+
+## 6. Connect the two ends
+
+- On Railway, `APP_URL` must be exactly the site's address (step 5). Change it and
+  redeploy if you add your own domain later.
+- In R2's CORS policy (step 2.3), the same address.
+
+## 7. First account and the platform admin
+
+1. On the site, **Sign up** your company and confirm the email.
+2. Make your own account the platform admin, in Neon's SQL Editor:
+   ```sql
+   UPDATE users SET is_platform_admin = true WHERE lower(email) = lower('you@example.com');
+   ```
+   Sign out and in again; `/admin` opens. Turn on two-step sign-in for this account.
+
+## 8. Check it works
+
+- [ ] Sign up, confirm the email, sign in.
+- [ ] Invite a staff member; the email arrives.
+- [ ] Create a job, upload a photo from a phone, open it again (R2 and CORS work).
+- [ ] Send a job for approval and approve it from the email link.
+- [ ] Issue an invoice and download its PDF.
+- [ ] `GET https://<railway domain>/api/v1/health` is `ok`; Railway logs show no errors.
+
+## Later: Stripe test payments
+
+Nothing to set on the servers. Each company connects its own Stripe account in
+**Settings, then Integrations, then Stripe**: the **secret key** (`sk_test_...` while testing)
+and the **webhook signing secret**. In Stripe, add a webhook to the address shown on
+that page (`https://<your site>/api/v1/integrations/webhooks/stripe/<company id>`) for
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`. Switch to live keys only when the company is ready.
+
+## Costs and plan limits (check each pricing page)
+
+- **Vercel**: the free Hobby plan is for non-commercial use only; a paying pilot
+  needs Pro.
+- **Railway**: usage-based, with a small monthly plan; the API needs about
+  0.5 GB of memory at rest.
+- **Neon**: a free plan exists (small storage, short restore window, the database
+  sleeps when idle, so the first request after a pause is slower). Use a paid plan
+  for production backups.
+- **Cloudflare R2**: free up to 10 GB stored, no download fees.
