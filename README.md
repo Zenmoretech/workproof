@@ -3,9 +3,9 @@
 Every Job. Every Action. Every Proof.
 
 A multi-tenant field-service platform: company console, staff PWA and customer portal (web),
-an Express API, in one pnpm + Turborepo monorepo. All background work (sweeps, retries,
-automation rules, data retention) runs inside the API; `apps/worker` is a reserved BullMQ
-skeleton that is not used and does not need deploying.
+an Express API, in one pnpm + Turborepo monorepo. Background work (sweeps, retries,
+automation rules, data retention) runs inside the API by default, or in a separate worker
+process built from the same code (`node dist/worker.js`; see docs/deployment.md).
 
 ## Requirements
 
@@ -21,7 +21,7 @@ cp .env.example .env
 pnpm infra:up                 # postgres :5432, redis :6379, minio :9000/:9001, mailpit :8025
 pnpm db:migrate               # apply migrations (incl. RLS policies)
 pnpm db:seed                  # permissions, system roles, demo tenant
-pnpm dev                      # web :3000, api :4000, worker
+pnpm dev                      # web :3000, api :4000 (background work runs in the api)
 ```
 
 Demo login after seeding: `owner@demo.workproof.local` / `demo-password-123` (local only).
@@ -60,7 +60,7 @@ Postgres on every push.
 
 | Command            | What it does                                                                                  |
 | ------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm dev`         | Run web, api and worker in watch mode                                                         |
+| `pnpm dev`         | Run web and api in watch mode                                                                 |
 | `pnpm build`       | Build everything                                                                              |
 | `pnpm typecheck`   | TypeScript check across all packages                                                          |
 | `pnpm lint`        | ESLint (one config at the root)                                                               |
@@ -76,8 +76,7 @@ Postgres on every push.
 
 ```
 apps/web      Next.js 15: company console (/app), staff PWA (/staff), portal (/portal), admin (/admin)
-apps/api      Express modular monolith, /api/v1
-apps/worker   Reserved BullMQ skeleton (not used yet; the API does all background work)
+apps/api      Express modular monolith, /api/v1 (dist/server.js); dist/worker.js runs the background work on its own
 packages/db       Prisma schema, migrations, seed, RLS, withTenant()
 packages/shared   Zod schemas, permissions, roles, statuses, job state machine, money helpers
 packages/config   Shared tsconfig and ESLint presets

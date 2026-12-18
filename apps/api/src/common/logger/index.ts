@@ -38,9 +38,12 @@ export function maskUrlTokens(url: string | undefined) {
     .replace(/([?&](?:token|code|key|signature)=)[^&#]*/gi, '$1[redacted]');
 }
 
+/** "worker" in the background worker process (dist/worker.js), so its logs can be told apart. */
+const service = /worker\.[jt]s$/.test(process.argv[1] ?? '') ? 'worker' : 'api';
+
 export const logger = pino({
   level: env.LOG_LEVEL ?? (env.NODE_ENV === 'test' ? 'silent' : 'info'),
-  base: { service: 'api', env: env.APP_ENV },
+  base: { service, env: env.APP_ENV },
   timestamp: pino.stdTimeFunctions.isoTime,
   redact: { paths: REDACT_PATHS, censor: '[redacted]' },
   ...(env.NODE_ENV === 'development'

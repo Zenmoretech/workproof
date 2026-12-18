@@ -133,12 +133,19 @@ not have it:
 
 ## Alerts (set up before launch)
 
-From `/metrics` (Prometheus text) and the logs:
+From `/metrics` (Prometheus text), the error reports (Sentry, with `SENTRY_DSN` /
+`NEXT_PUBLIC_SENTRY_DSN` set) and the logs:
 
 - API health check failing for 2 minutes: page on call (SEV1).
 - 5xx responses above 2% for 5 minutes: page on call.
 - p95 response time above 1.5 s for 10 minutes: message the team.
-- `csrf.rejected` or `auth.failed` 10x above normal for 10 minutes: message the team.
+- A new kind of error in Sentry, or `workproof_errors_total` rising fast: message the team.
+- `workproof_background_task_failures_total` rising for 30 minutes, or
+  `workproof_outbox_oldest_pending_seconds` above 900 (background work stuck; check the
+  worker, or the API with `BACKGROUND_TASKS=on`): message the team.
+- `workproof_outbox_failed_24h` above 0: look at the set-aside events next working day.
+- `workproof_security_events_total` for `auth.failed`, `csrf.rejected` or
+  `rate_limit.exceeded` 10x above normal for 10 minutes: message the team.
 - Database storage above 80%, connections above 80%: message the team.
 - No database backup in 26 hours: message the team.
 
