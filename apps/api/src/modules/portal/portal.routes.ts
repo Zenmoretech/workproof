@@ -20,7 +20,9 @@ import { requireModule } from '../../common/middleware/require-module';
 import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
+import { langOf, pdfQuery, sendPdf } from '../../common/pdf/send';
 import * as approvals from '../approvals/approvals.service';
+import * as invoices from '../invoices/invoices.service';
 import * as auth from '../auth/auth.controller';
 import * as admin from './portal.admin';
 import { portalContext } from './portal.context';
@@ -87,6 +89,20 @@ for (const decision of ['accept', 'reject'] as const) {
 }
 portalRouter.get('/invoices', async (req: Request, res: Response) =>
   ok(req, res, await service.listInvoices(req.portal!)),
+);
+/** One of the customer's own invoices as a PDF (spec §5 "downloadable document"). */
+portalRouter.get(
+  '/invoices/:id/pdf',
+  validate({ params: z.object({ id: z.string().uuid() }), query: pdfQuery }),
+  async (req: Request, res: Response) =>
+    sendPdf(
+      res,
+      await invoices.pdf(
+        { tenantId: req.portal!.tenantId, customerId: req.portal!.customerId },
+        (req.valid!.params as { id: string }).id,
+        langOf(req),
+      ),
+    ),
 );
 portalRouter.get('/payments', async (req: Request, res: Response) =>
   ok(req, res, await service.listPayments(req.portal!)),

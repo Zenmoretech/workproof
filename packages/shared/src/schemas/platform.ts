@@ -19,7 +19,7 @@ export const reportQuery = z
     customerId: z.string().uuid().optional(),
     assigneeId: z.string().uuid().optional(),
     status: z.string().max(200).optional(),
-    format: z.enum(['json', 'csv']).default('json'),
+    format: z.enum(['json', 'csv', 'pdf']).default('json'),
   })
   .refine((q) => q.from <= q.to, { path: ['to'], message: 'date_range' })
   .refine(

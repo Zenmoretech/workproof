@@ -87,6 +87,7 @@ export default async function ReportsPage({
   const me = await requireSession();
   const t = await getTranslations('reports');
   const ts = await getTranslations('status.job');
+  const tc = await getTranslations('common');
   const sp = await searchParams;
   const perms = me.membership?.permissions ?? [];
   const tz = me.activeTenant.timezone;
@@ -240,12 +241,22 @@ export default async function ReportsPage({
           </a>
         )}
         {perms.includes('report.export') && (
-          // A plain link: the browser downloads the CSV with the session cookie.
+          // Plain links: the browser downloads the CSV or PDF with the session cookie.
           <a
             href={`/api/v1/reports/${name}?${qs}&format=csv`}
             className="inline-flex h-touch items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
           >
             {t('csv')}
+          </a>
+        )}
+        {perms.includes('report.export') && (
+          <a
+            href={`/api/v1/reports/${name}?${qs}&format=pdf`}
+            download
+            data-testid="download-pdf"
+            className="inline-flex h-touch items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+          >
+            {tc('downloadPdf')}
           </a>
         )}
         {perms.includes('report.export') && <PrintButton />}

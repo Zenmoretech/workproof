@@ -12,7 +12,8 @@
     "notifications": "Notifications",
     "account": "Account",
     "newJob": "New job",
-    "notificationsUnread": "Notifications, {count} unread"
+    "notificationsUnread": "Notifications, {count} unread",
+    "downloadPdf": "Download PDF"
   },
   "nav": {
     "overview": "Overview",

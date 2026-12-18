@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/shared/Alert';
+import { DownloadPdfLink } from '@/components/shared/DownloadPdfLink';
 import { PayNow } from '@/features/payments/components/PayNow';
 import { formatDay } from '@/features/jobs/time';
 import { formatMoney } from '@/lib/format';
@@ -36,6 +37,7 @@ export default async function PayPage({
 }) {
   const t = await getTranslations('pay');
   const tf = await getTranslations('finance.status');
+  const tc = await getTranslations('common');
   const locale = await getLocale();
   const { token } = await params;
   const { result } = await searchParams;
@@ -111,6 +113,11 @@ export default async function PayPage({
           {tf.has(view.status) ? tf(view.status) : view.status}
         </p>
       </section>
+
+      <DownloadPdfLink
+        href={`/api/v1/pay/${token}/pdf?lang=${locale === 'ta' ? 'ta' : 'en'}`}
+        label={tc('downloadPdf')}
+      />
 
       {view.canPay ? (
         <div className="space-y-2">

@@ -12,7 +12,8 @@
     "notifications": "அறிவிப்புகள்",
     "account": "கணக்கு",
     "newJob": "புதிய வேலை",
-    "notificationsUnread": "அறிவிப்புகள், {count} படிக்கப்படாதவை"
+    "notificationsUnread": "அறிவிப்புகள், {count} படிக்கப்படாதவை",
+    "downloadPdf": "PDF ஆகப் பதிவிறக்கு"
   },
   "nav": {
     "overview": "மேலோட்டம்",

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { DownloadPdfLink } from '@/components/shared/DownloadPdfLink';
 import { RecordDetail } from '@/components/shared/RecordDetail';
 import type { ActivityEvent } from '@/features/activity/types';
 import { DocumentView, FinanceStatus } from '@/features/finance/components/DocumentView';
@@ -18,6 +19,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
   const me = await requireSession();
   const t = await getTranslations('finance');
   const tm = await getTranslations('finance.method');
+  const tc = await getTranslations('common');
   const locale = await getLocale();
   const { invoiceId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) notFound();
@@ -52,6 +54,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ invoic
             >
               {t('invoice.document')}
             </a>
+          )}
+          {invoice.status !== 'DRAFT' && (
+            <DownloadPdfLink
+              href={`/api/v1/invoices/${invoice.id}/pdf?lang=${locale === 'ta' ? 'ta' : 'en'}`}
+              label={tc('downloadPdf')}
+            />
           )}
           {invoice.job && (
             <Link

@@ -27,6 +27,7 @@ import { requirePermission } from '../../common/middleware/require-permission';
 import { tenantContext } from '../../common/middleware/tenant-context';
 import { validate } from '../../common/middleware/validate';
 import { accountingExport } from './accounting-export';
+import { langOf, pdfQuery, sendPdf } from '../../common/pdf/send';
 import * as service from './invoices.service';
 
 /** /api/v1/invoices (spec F12). Issuing and payments need their own permissions (AC-10). */
@@ -71,6 +72,13 @@ invoicesRouter.get(
 );
 invoicesRouter.get('/:id', read, validate({ params: id }), async (req: Request, res: Response) =>
   ok(req, res, await service.get(req.auth!, idOf(req))),
+);
+invoicesRouter.get(
+  '/:id/pdf',
+  read,
+  validate({ params: id, query: pdfQuery }),
+  async (req: Request, res: Response) =>
+    sendPdf(res, await service.pdf({ auth: req.auth! }, idOf(req), langOf(req))),
 );
 invoicesRouter.patch(
   '/:id',

@@ -3011,6 +3011,23 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /invoices/{id}/pdf:
+    get:
+      tags: [Finance]
+      operationId: getInvoicesByIdPdf
+      summary: 'The invoice as a PDF document, labels in English or Tamil (spec §5 "downloadable document")'
+      description: 'Same scope as reading the invoice (invoice.read, invoice.issue or payment.record; branch limits apply). A draft has no document yet (409).'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: lang, in: query, schema: { type: string, enum: [en, ta], default: en } }
+      responses:
+        '200':
+          description: The invoice as a PDF file (attachment; Cache-Control private, no-store)
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /invoices/{id}/issue:
     post:
       tags: [Finance]
@@ -3460,7 +3477,7 @@ paths:
     get:
       tags: [Reports]
       operationId: getReportsOperations
-      summary: 'Jobs by status, completion time, overdue, rework, workload (report.read; format=csv needs report.export)'
+      summary: 'Jobs by status, completion time, overdue, rework, workload (report.read; format=csv or format=pdf needs report.export)'
       responses:
         '200':
           description: OK
@@ -3660,6 +3677,25 @@ paths:
                   properties: { data: {}, meta: { $ref: '#/components/schemas/Meta' } },
                 }
         '404': { $ref: '#/components/responses/NotFound' }
+  /pay/{token}/pdf:
+    get:
+      tags: [Payments online]
+      operationId: getPayByTokenPdf
+      summary: 'The invoice behind a pay link as a PDF document (no account: the signed token is the key)'
+      parameters:
+        - {
+            name: token,
+            in: path,
+            required: true,
+            schema: { type: string, minLength: 90, maxLength: 100 },
+          }
+        - { name: lang, in: query, schema: { type: string, enum: [en, ta], default: en } }
+      responses:
+        '200':
+          description: The invoice as a PDF file (attachment; Cache-Control private, no-store)
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /pay/{token}/checkout:
     post:
       tags: [Payments online]
@@ -4517,6 +4553,21 @@ paths:
                 }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /portal/invoices/{id}/pdf:
+    get:
+      tags: [Customer portal]
+      operationId: getPortalInvoicesByIdPdf
+      summary: "One of the customer's own issued invoices as a PDF document"
+      description: "Another customer's invoice, or a draft, is 404."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: lang, in: query, schema: { type: string, enum: [en, ta], default: en } }
+      responses:
+        '200':
+          description: The invoice as a PDF file (attachment; Cache-Control private, no-store)
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /portal/payments:
     get:
       tags: [Customer portal]

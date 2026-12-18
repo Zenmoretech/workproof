@@ -7,7 +7,11 @@ import { AppError } from '../../common/errors/app-error';
 import { recordActivity } from '../../common/events/activity';
 import { env } from '../../config/env';
 import { money } from '../invoices/documents';
-import { displayStatus, formatInvoiceNumber } from '../invoices/invoices.service';
+import {
+  displayStatus,
+  formatInvoiceNumber,
+  pdf as invoicesPdf,
+} from '../invoices/invoices.service';
 import { describeFailure, reportFailure, secretsFor } from '../integrations/integrations.service';
 
 /**
@@ -84,6 +88,12 @@ async function loadFor(token: string) {
   );
   if (!invoice || invoice.status === 'DRAFT') throw AppError.notFound('Invoice');
   return { tenant, invoice };
+}
+
+/** GET /pay/:token/pdf: the invoice document. The token is the key, as for viewing it. */
+export async function pdf(token: string, lang: 'en' | 'ta') {
+  const { tenant, invoice } = await loadFor(token);
+  return invoicesPdf({ tenantId: tenant.id }, invoice.id, lang);
 }
 
 /** GET /pay/:token: what the customer is asked to pay. */
