@@ -2865,6 +2865,41 @@
     "ctaTitle": "See every job clearly",
     "ctaBody": "Create your company account in a few minutes and add your first job.",
     "footerRights": "© {year} WorkProof",
-    "footerNav": "Footer"
+    "footerNav": "Footer",
+    "navLabel": "Page sections",
+    "navFeatures": "Features",
+    "navHow": "How it works",
+    "navFaq": "Questions",
+    "whatIs": "What is WorkProof?",
+    "preview": {
+      "job": "Office deep clean",
+      "site": "Harbour View Tower · Level 3",
+      "time": "Today, 9:00 – 11:30",
+      "status": "Waiting for approval",
+      "checklist": "Checklist",
+      "task1": "Floors vacuumed and mopped",
+      "task2": "Kitchen and break room cleaned",
+      "task3": "Bins emptied and relined",
+      "photos": "6 photos · fingerprint checked",
+      "approved": "Approved by the customer"
+    },
+    "faqTitle": "Questions people ask",
+    "faqLead": "Short answers before you create an account.",
+    "faq": {
+      "installQ": "Do we need to install anything?",
+      "installA": "No. WorkProof runs in the web browser on any phone, tablet or computer. Field staff can add it to their home screen so it opens like an app.",
+      "offlineQ": "What happens when there is no signal on site?",
+      "offlineA": "Staff keep working. Checklist answers and photos are saved on the phone and sent automatically when the signal comes back.",
+      "visibilityQ": "Will customers see every photo we take?",
+      "visibilityA": "No. Each photo is internal unless it is marked for the customer. Customers only see the evidence you choose to share with them.",
+      "approvalQ": "How do customers approve the work?",
+      "approvalA": "They get a secure link and can approve the job or ask for changes, without creating an account. Regular customers can also use their own portal to see jobs and invoices.",
+      "languagesQ": "Which languages does it support?",
+      "languagesA": "English and Tamil. Each person picks their own language, and can change it at any time.",
+      "dataQ": "Who can see our company’s data?",
+      "dataA": "Only people in your company, and only what their role allows. Each company’s data is kept separate from every other company’s, and important actions are recorded in an activity log.",
+      "exportQ": "Can we take our data with us?",
+      "exportA": "Yes. The owner can download all company data as one file at any time, and reports and customer lists export to spreadsheets."
+    }
   }
 }

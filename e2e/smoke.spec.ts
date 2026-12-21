@@ -45,6 +45,42 @@ test.describe('signed out', () => {
     await expect(page.getByRole('heading', { name: 'இது எப்படி இயங்குகிறது' })).toBeVisible();
   });
 
+  test('home page answers common questions', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Questions people ask' })).toBeVisible();
+    const question = page.getByText('What happens when there is no signal on site?');
+    const answer = page.getByText('Staff keep working.', { exact: false });
+    await expect(answer).toBeHidden();
+    await question.click();
+    await expect(answer).toBeVisible();
+  });
+
+  test('sign-in page links to the home page', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'What is WorkProof?' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('search engines get a sitemap and robots file', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(robots.status()).toBe(200);
+    const robotsText = await robots.text();
+    expect(robotsText).toContain('Disallow: /app');
+    expect(robotsText).toContain('Sitemap:');
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain('/register</loc>');
+  });
+
+  test('shared links get a preview image', async ({ page, request }) => {
+    await page.goto('/');
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(image).toBeTruthy();
+    const response = await request.get(new URL(image!).pathname);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/png');
+  });
+
   test('unknown pages return 404', async ({ page }) => {
     const response = await page.goto('/does-not-exist');
     expect(response?.status()).toBe(404);
