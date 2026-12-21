@@ -2816,5 +2816,55 @@
         "repeated_rework": "Sent back by the customer {rejections} times in this period."
       }
     }
+  },
+  "home": {
+    "metaTitle": "WorkProof · Proof of work for service companies",
+    "metaDescription": "Plan jobs, capture photo proof on site, get customer approval and get paid. For cleaning, maintenance and construction companies. In English and Tamil.",
+    "signIn": "Sign in",
+    "getStarted": "Create account",
+    "heroLead": "WorkProof helps service companies plan jobs, capture photo proof on site, get the customer’s approval and get paid, all in one place.",
+    "heroPrimary": "Create a company account",
+    "heroSecondary": "Sign in",
+    "heroNote": "Works in the browser on any phone or computer, in English and Tamil.",
+    "industriesTitle": "Built for companies that do the work on site",
+    "howTitle": "How it works",
+    "howLead": "Three steps from the booking to the payment.",
+    "step": "Step {n}",
+    "featuresTitle": "Everything a job needs",
+    "featuresLead": "One record per job, from the first booking to the last payment.",
+    "features": {
+      "jobsTitle": "Jobs and scheduling",
+      "jobsBody": "Create jobs from your own templates, plan them on the calendar and dispatch board, and get warned about clashes.",
+      "staffTitle": "An app for field staff",
+      "staffBody": "Staff see today’s work on their phone and follow the checklist. Without signal they keep working, and it syncs later.",
+      "proofTitle": "Proof that holds up",
+      "proofBody": "Each photo keeps who took it, when it reached us and a digital fingerprint, so it cannot be quietly changed.",
+      "approvalTitle": "Customer approval",
+      "approvalBody": "Customers approve finished work by a secure link or in their own portal, or ask for changes.",
+      "financeTitle": "Quotes, invoices and payments",
+      "financeBody": "Turn work into quotes and invoices, download invoices as PDFs and see what is paid and what is owed.",
+      "reportsTitle": "Reports",
+      "reportsBody": "Jobs, approvals and money owed at a glance, with exports to PDF and CSV."
+    },
+    "peopleTitle": "One place for everyone on the job",
+    "people": {
+      "officeTitle": "Owners and office staff",
+      "officeBody": "Plan the work, follow progress and see the numbers.",
+      "staffTitle": "Field staff",
+      "staffBody": "Know where to go and what to do, and prove it was done.",
+      "customersTitle": "Customers",
+      "customersBody": "See their jobs, approve the work and view their invoices."
+    },
+    "trustTitle": "Your data stays yours",
+    "trust": {
+      "separate": "Each company’s data is kept separate from every other company’s.",
+      "roles": "Roles and permissions decide who can see and do what.",
+      "audit": "Important actions are recorded in an activity log.",
+      "languages": "Everyone can use it in English or Tamil."
+    },
+    "ctaTitle": "See every job clearly",
+    "ctaBody": "Create your company account in a few minutes and add your first job.",
+    "footerRights": "© {year} WorkProof",
+    "footerNav": "Footer"
   }
 }

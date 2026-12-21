@@ -61,6 +61,7 @@ const PAGES = [
 
 /** Pages only seen signed out. */
 const PUBLIC_PAGES = [
+  '/',
   '/login',
   '/register',
   '/forgot-password',

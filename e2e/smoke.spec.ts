@@ -18,9 +18,31 @@ test.describe('signed out', () => {
     await expect(page.locator('form')).toHaveAttribute('method', 'post');
   });
 
-  test('root redirects to sign in', async ({ page }) => {
+  test('home page explains WorkProof and leads to sign-up and sign-in', async ({ page }) => {
     await page.goto('/');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Every Job. Every Action. Every Proof.' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Everything a job needs' })).toBeVisible();
+    await page.getByRole('link', { name: 'Create a company account' }).first().click();
+    await expect(page).toHaveURL(/\/register$/);
+    await page.goto('/');
+    await page.getByRole('main').getByRole('link', { name: 'Sign in' }).first().click();
     await expect(page).toHaveURL(/\/login$/);
+    // The logo on the sign-in page leads back to the home page.
+    await page.getByRole('link', { name: 'WorkProof' }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('home page in Tamil', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'NEXT_LOCALE', value: 'ta', url: baseURL! }]);
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'ஒவ்வொரு வேலை. ஒவ்வொரு செயல். ஒவ்வொரு சான்று.' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'இது எப்படி இயங்குகிறது' })).toBeVisible();
   });
 
   test('unknown pages return 404', async ({ page }) => {
@@ -33,6 +55,11 @@ test.describe('signed out', () => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'உள்நுழைக' })).toBeVisible();
   });
+});
+
+test('signed-in users skip the home page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/app\/overview$/);
 });
 
 test.describe('desktop company console', () => {

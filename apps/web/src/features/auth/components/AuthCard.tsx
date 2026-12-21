@@ -42,7 +42,7 @@ export async function AuthCard({
           className="pointer-events-none absolute -bottom-40 -left-24 size-[24rem] rounded-full bg-ink-accent/15 blur-3xl"
         />
         <div className="relative">
-          <Logo href="/login" onDark />
+          <Logo href="/" onDark />
         </div>
         <div className="relative space-y-10">
           <div>
@@ -75,7 +75,7 @@ export async function AuthCard({
       <main className="flex flex-1 flex-col bg-background">
         <div className="flex items-center justify-between p-4 sm:p-6">
           <div className="lg:hidden">
-            <Logo href="/login" />
+            <Logo href="/" />
           </div>
           <div className="ml-auto">
             <LanguageSwitcher />

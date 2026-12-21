@@ -212,6 +212,21 @@ refused by the API's cross-site check, which is on purpose.
 - [ ] Issue an invoice and download its PDF.
 - [ ] `GET https://<railway domain>/api/v1/health` is `ok`; Railway logs show no errors.
 
+## 9. Uptime alerts (free)
+
+Get an email when the site or the API stops answering. On Render's free plan the
+checks also keep the API awake, so nobody waits a minute for it to start.
+
+1. Sign up at <https://uptimerobot.com> (free plan, no card).
+2. **New monitor**: type **HTTP(s)**, URL `https://<api domain>/api/v1/health`,
+   interval **5 minutes**, alert contact: your email.
+3. A second monitor for the website: `https://<vercel address>/login`.
+4. Optional: **Status pages**, then publish a public status page with both monitors.
+
+A free Render service has 750 hours a month, enough for one API kept awake all month.
+For errors inside the app, add `SENTRY_DSN` (API) and `NEXT_PUBLIC_SENTRY_DSN` (website)
+from a free Sentry project; the code already reports to it.
+
 ## Later: Stripe test payments
 
 Nothing to set on the servers. Each company connects its own Stripe account in
