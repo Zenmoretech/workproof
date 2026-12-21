@@ -1,4 +1,5 @@
-import { Camera, CalendarRange, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowRight, Camera, CalendarRange, ShieldCheck, Wallet } from 'lucide-react';
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
@@ -23,6 +24,7 @@ export async function AuthCard({
 }) {
   const tc = await getTranslations('common');
   const tb = await getTranslations('auth.brand');
+  const th = await getTranslations('home');
   const points = [
     { icon: CalendarRange, title: tb('plan'), body: tb('planBody') },
     { icon: Camera, title: tb('proof'), body: tb('proofBody') },
@@ -42,7 +44,7 @@ export async function AuthCard({
           className="pointer-events-none absolute -bottom-40 -left-24 size-[24rem] rounded-full bg-ink-accent/15 blur-3xl"
         />
         <div className="relative">
-          <Logo href="/login" onDark />
+          <Logo href="/" onDark />
         </div>
         <div className="relative space-y-10">
           <div>
@@ -69,13 +71,22 @@ export async function AuthCard({
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-ink-muted">{tb('footnote')}</p>
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs text-ink-muted">{tb('footnote')}</p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-accent hover:underline"
+          >
+            {th('whatIs')}
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
       </aside>
 
       <main className="flex flex-1 flex-col bg-background">
         <div className="flex items-center justify-between p-4 sm:p-6">
           <div className="lg:hidden">
-            <Logo href="/login" />
+            <Logo href="/" />
           </div>
           <div className="ml-auto">
             <LanguageSwitcher />
@@ -94,6 +105,11 @@ export async function AuthCard({
             {footer && (
               <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>
             )}
+            <p className="mt-4 text-center text-sm lg:hidden">
+              <Link href="/" className="font-medium text-primary hover:underline">
+                {th('whatIs')}
+              </Link>
+            </p>
           </div>
         </div>
       </main>

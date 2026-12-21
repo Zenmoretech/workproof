@@ -5,6 +5,7 @@ import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { BrowserErrorReporting } from '@/components/shared/BrowserErrorReporting';
 import { ServiceWorkerRegister } from '@/components/shared/ServiceWorkerRegister';
+import { siteUrl } from '@/lib/site-url';
 import './globals.css';
 
 // Self-hosted at build time (no requests to Google from the browser; CSP font-src 'self').
@@ -20,9 +21,13 @@ const tamil = Noto_Sans_Tamil({
 });
 
 export const metadata: Metadata = {
+  // Full addresses for link previews, the sitemap and the preview image.
+  metadataBase: new URL(siteUrl()),
   title: { default: 'WorkProof', template: '%s · WorkProof' },
   description: 'Every Job. Every Action. Every Proof.',
   applicationName: 'WorkProof',
+  openGraph: { type: 'website', siteName: 'WorkProof' },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [
       { url: '/icons/icon.svg', type: 'image/svg+xml' },
