@@ -5,7 +5,7 @@
     "dockerfilePath": "infra/docker/api.Dockerfile"
   },
   "deploy": {
-    "preDeployCommand": "node /repo/packages/db/node_modules/prisma/build/index.js migrate deploy --schema /repo/packages/db/prisma/schema.prisma",
+    "preDeployCommand": "sh /repo/infra/docker/api-prepare.sh",
     "healthcheckPath": "/api/v1/health",
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",

@@ -1,6 +1,10 @@
 /**
- * Seed: permissions, system roles, and one demo tenant (Phase 0).
- * Safe to run more than once. Local/dev data only (spec §11: synthetic data only).
+ * Seed. Safe to run more than once.
+ *
+ * - Everywhere: the data every installation needs (permissions, system roles,
+ *   plans, feature flags). Without the system roles nobody can sign up.
+ * - Local and development only: one demo company with a known password
+ *   (spec §11: synthetic data only; it must never reach staging or production).
  *
  *   pnpm db:seed
  */
@@ -176,21 +180,19 @@ async function seedPlans() {
 }
 
 async function main() {
+  const permissionIds = await seedPermissions();
+  const roleIds = await seedSystemRoles(permissionIds);
+  await seedPlans();
+  console.warn(`Seeded ${permissionIds.size} permissions, ${roleIds.size} system roles and plans.`);
+
   // Spec §11: demo data and the known demo password must never reach real environments.
   const appEnv = process.env.APP_ENV ?? 'local';
   if (appEnv === 'staging' || appEnv === 'production') {
-    throw new Error(`Refusing to seed demo data when APP_ENV=${appEnv}.`);
+    console.warn(`No demo company: APP_ENV=${appEnv}.`);
+    return;
   }
-
-  const permissionIds = await seedPermissions();
-  const roleIds = await seedSystemRoles(permissionIds);
   const { tenant, owner } = await seedDemoTenant(roleIds);
-  await seedPlans();
-
-  console.warn(
-    `Seeded ${permissionIds.size} permissions, ${roleIds.size} system roles, tenant "${tenant.name}".\n` +
-      `Demo login: ${owner.email} / ${DEMO.ownerPassword}`,
-  );
+  console.warn(`Demo company "${tenant.name}". Login: ${owner.email} / ${DEMO.ownerPassword}`);
 }
 
 main()

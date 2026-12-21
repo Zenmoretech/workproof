@@ -98,7 +98,10 @@ export async function register(input: RegisterInput, ctx: Ctx) {
     );
   }
   const ownerRole = await repo.findOwnerRole();
-  if (!ownerRole) throw new Error('System roles are missing. Run the seed (pnpm db:seed).');
+  if (!ownerRole)
+    throw new Error(
+      'System roles are missing. Run the seed (pnpm db:seed, or infra/docker/api-prepare.sh).',
+    );
 
   const passwordHash = await hashPassword(input.password);
   const slug = await uniqueSlug(input.companyName);
