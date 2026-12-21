@@ -20,7 +20,7 @@ pnpm install
 cp .env.example .env
 pnpm infra:up                 # postgres :5432, redis :6379, minio :9000/:9001, mailpit :8025
 pnpm db:migrate               # apply migrations (incl. RLS policies)
-pnpm db:seed                  # permissions, system roles, demo tenant
+pnpm db:seed                  # permissions, system roles, plans; demo tenant (local only)
 pnpm dev                      # web :3000, api :4000 (background work runs in the api)
 ```
 
@@ -69,7 +69,7 @@ Postgres on every push.
 | `pnpm e2e`         | Playwright end-to-end tests (run `pnpm build` first; `PW_CHANNEL=msedge` uses installed Edge) |
 | `pnpm e2e:install` | Download Playwright Chromium (only needed without `PW_CHANNEL`)                               |
 | `pnpm db:migrate`  | `prisma migrate dev`                                                                          |
-| `pnpm db:seed`     | Seed permissions, roles and the demo tenant                                                   |
+| `pnpm db:seed`     | Seed permissions, roles and plans; the demo tenant only when APP_ENV is local or development  |
 | `pnpm db:lite`     | Postgres in Node without Docker (no RLS; see above)                                           |
 
 ## Layout

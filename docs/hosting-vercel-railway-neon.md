@@ -55,7 +55,9 @@ Any password generator works (letters and digits only, to keep connection string
    it to 7 days or more for production. Practise one restore on staging
    (docs/runbooks/backup-and-restore.md).
 
-The tables are created by Railway before each deploy (step 4); nothing else to run here.
+The tables and the built-in data (permissions, system roles, plans) are created on each
+deploy by `infra/docker/api-prepare.sh` (step 4 or 4b); nothing else to run here. It never
+adds demo data on staging or production.
 
 ## 2. Cloudflare R2 (photos and files)
 
@@ -148,7 +150,7 @@ Render's free plan runs the API at no cost (no card needed). Use this **or** ste
    link) appear in the service's **Logs** instead of being sent. Set `SMTP_URL` and
    `EMAIL_TRANSPORT=smtp` once you have an email service (step 3).
 4. **Apply**. The first build takes several minutes. Each start applies the database
-   migrations and then starts the API. When the service shows **Live**, open
+   migrations and the built-in data, then starts the API. When the service shows **Live**, open
    `https://workproof-api.onrender.com/api/v1/health` (your address is on the service page).
 5. Use that address as `API_URL` in Vercel (step 5).
 
