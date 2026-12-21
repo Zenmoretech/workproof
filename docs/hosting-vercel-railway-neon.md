@@ -152,6 +152,16 @@ Render's free plan runs the API at no cost (no card needed). Use this **or** ste
    `https://workproof-api.onrender.com/api/v1/health` (your address is on the service page).
 5. Use that address as `API_URL` in Vercel (step 5).
 
+Without the Blueprint (**New**, then **Web Service**), fill the form like this:
+
+- Language **Docker**, branch `main`, region **Singapore**, instance type **Free**.
+- Root Directory: empty. Dockerfile Path: `./infra/docker/api.Dockerfile`.
+- Under **Advanced**: Docker Build Context Directory `.`, Docker Command
+  `sh /repo/infra/docker/api-start.sh` (no quotes), Health Check Path `/api/v1/health`.
+- Environment: the same values as in `render.yaml`. Paste each value on its own,
+  with no quotes and no `psql` in front (Neon's **Connect** box can show a `psql '...'`
+  command; copy only the `postgresql://...` part).
+
 Free plan limits, fine for testing and demos:
 
 - After 15 minutes without visits the API sleeps. The next visit wakes it, which

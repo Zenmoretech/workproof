@@ -9,7 +9,7 @@ services:
     dockerfilePath: ./infra/docker/api.Dockerfile
     dockerContext: .
     # The free plan has no pre-deploy step: apply database migrations, then start the API.
-    dockerCommand: sh -c "node /repo/packages/db/node_modules/prisma/build/index.js migrate deploy --schema /repo/packages/db/prisma/schema.prisma && exec node dist/server.js"
+    dockerCommand: sh /repo/infra/docker/api-start.sh
     healthCheckPath: /api/v1/health
     autoDeploy: true
     envVars:
