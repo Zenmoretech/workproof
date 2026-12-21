@@ -1,0 +1,55 @@
+# Render Blueprint for the API (free plan). In Render: New > Blueprint > pick this repo.
+# The website stays on Vercel and the database on Neon. See docs/hosting-vercel-railway-neon.md.
+services:
+  - type: web
+    name: workproof-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/api.Dockerfile
+    dockerContext: .
+    # The free plan has no pre-deploy step: apply database migrations, then start the API.
+    dockerCommand: sh -c "node /repo/packages/db/node_modules/prisma/build/index.js migrate deploy --schema /repo/packages/db/prisma/schema.prisma && exec node dist/server.js"
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      # The website's address, e.g. https://workproof-app.vercel.app
+      - key: APP_URL
+        sync: false
+      # Neon, workproof_app login, pooled address (see the hosting guide, step 1)
+      - key: DATABASE_URL
+        sync: false
+      # Neon, owner login, direct address (used only for migrations)
+      - key: DIRECT_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # Visitors come through Vercel and then Render's proxy.
+      - key: TRUST_PROXY
+        value: '2'
+      - key: BACKGROUND_TASKS
+        value: 'on'
+      # Photos and files: an S3-compatible bucket (Cloudflare R2 or Backblaze B2)
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      # "log" writes emails to the Render logs until an SMTP service is set up.
+      - key: EMAIL_TRANSPORT
+        value: log
+      - key: SMTP_URL
+        sync: false
+      - key: EMAIL_FROM
+        value: WorkProof <no-reply@workproof.app>
