@@ -101,9 +101,14 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Parse once at startup and fail fast with a readable message. */
 function loadEnv(): Env {
+  // Hosting dashboards often save a left-blank setting as "": treat it as not set,
+  // so defaults apply and optional settings stay optional.
+  const given = Object.fromEntries(
+    Object.entries(process.env).filter(([, v]) => v !== undefined && v.trim() !== ''),
+  );
   const parsed = envSchema.safeParse({
-    ...process.env,
-    API_PORT: process.env.API_PORT || process.env.PORT || undefined,
+    ...given,
+    API_PORT: given.API_PORT ?? given.PORT,
   });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
