@@ -17,7 +17,7 @@ services:
         value: production
       - key: APP_ENV
         value: staging
-      # The website's address, e.g. https://workproof-app.vercel.app
+      # The website's address, e.g. https://<your-project>.vercel.app (no slash at the end)
       - key: APP_URL
         sync: false
       # Neon, workproof_app login, pooled address (see the hosting guide, step 1)
