@@ -7,18 +7,18 @@ check everything works, then repeat for **production**.
 | Part             | Host                                | What runs there                                                 |
 | ---------------- | ----------------------------------- | --------------------------------------------------------------- |
 | Website          | **Vercel**                          | `apps/web` (Next.js). Forwards `/api/v1/*` to the API.          |
-| API              | **Railway**                         | `apps/api`, built from `infra/docker/api.Dockerfile`            |
+| API              | **Render** (free) or **Railway**    | `apps/api`, built from `infra/docker/api.Dockerfile`            |
 | Database         | **Neon**                            | Postgres                                                        |
 | Photos and files | **Cloudflare R2** (S3-compatible)   | Evidence photos, documents, thumbnails (private bucket)         |
 | Email            | any SMTP service (e.g. **Brevo**)   | Sign-up, invitation, approval and invoice emails                |
 | Card payments    | **Stripe** (test mode first), later | Set per company in the app, not here (see the end of the guide) |
 
 Pick the **same region** everywhere, close to the users: Singapore (Neon "AWS Asia
-Pacific (Singapore)", Railway "Southeast Asia", Vercel `sin1`, already set in
-`apps/web/vercel.json`).
+Pacific (Singapore)", Render "Singapore" or Railway "Southeast Asia", Vercel `sin1`,
+already set in `apps/web/vercel.json`).
 
-Settings files already in the repository: `railway.json` (how Railway builds,
-migrates and health-checks the API) and `apps/web/vercel.json` (website region).
+Settings files already in the repository: `render.yaml` and `railway.json` (how
+Render or Railway builds, migrates and health-checks the API) and `apps/web/vercel.json` (website region).
 
 ## 0. Make three random values
 
@@ -133,6 +133,33 @@ Without email, nobody can confirm their address, invite staff or receive invoice
    turns green when `/api/v1/health` answers. Open
    `https://<railway domain>/api/v1/health` to check it says `ok`.
 
+## 4b. Render instead of Railway (free plan)
+
+Render's free plan runs the API at no cost (no card needed). Use this **or** step 4, not both.
+
+1. Sign in to Render with GitHub and give it access to the repository.
+2. **New**, then **Blueprint**, then pick the repository. Render reads `render.yaml`: a
+   Docker web service called `workproof-api` in Singapore on the free plan. It
+   generates `SESSION_SECRET` by itself.
+3. Render asks for the values marked "sync: false": `APP_URL` (the Vercel address),
+   `DATABASE_URL` and `DIRECT_URL` (step 1), and the bucket settings `S3_ENDPOINT`,
+   `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (step 2). Leave `SMTP_URL`
+   empty for now: with `EMAIL_TRANSPORT=log`, emails (such as the sign-up confirmation
+   link) appear in the service's **Logs** instead of being sent. Set `SMTP_URL` and
+   `EMAIL_TRANSPORT=smtp` once you have an email service (step 3).
+4. **Apply**. The first build takes several minutes. Each start applies the database
+   migrations and then starts the API. When the service shows **Live**, open
+   `https://workproof-api.onrender.com/api/v1/health` (your address is on the service page).
+5. Use that address as `API_URL` in Vercel (step 5).
+
+Free plan limits, fine for testing and demos:
+
+- After 15 minutes without visits the API sleeps. The next visit wakes it, which
+  takes about a minute, so the first sign-in of the day is slow.
+- While it sleeps, timed work waits: overdue reminders, retries and clean-ups run
+  when it is awake.
+- The API uses about 150 MB of memory when idle; the free plan has 512 MB.
+
 ## 5. Vercel (website)
 
 1. **Add New**, then **Project**, then import `Zenmoretech/workproof`.
@@ -185,9 +212,14 @@ that page (`https://<your site>/api/v1/integrations/webhooks/stripe/<company id>
 
 - **Vercel**: the free Hobby plan is for non-commercial use only; a paying pilot
   needs Pro.
-- **Railway**: usage-based, with a small monthly plan; the API needs about
-  0.5 GB of memory at rest.
+- **Render**: the free plan is enough to test and demo (it sleeps when idle); a
+  small paid plan keeps it awake for real use.
+- **Railway**: usage-based, with a small monthly plan; the API uses about 150 MB of
+  memory when idle.
 - **Neon**: a free plan exists (small storage, short restore window, the database
   sleeps when idle, so the first request after a pause is slower). Use a paid plan
   for production backups.
-- **Cloudflare R2**: free up to 10 GB stored, no download fees.
+- **Cloudflare R2**: free up to 10 GB stored, no download fees; Cloudflare may ask
+  for a payment method before R2 can be turned on. **Backblaze B2** is another
+  S3-compatible bucket with 10 GB free (`S3_ENDPOINT` `https://s3.<region>.backblazeb2.com`,
+  `S3_REGION` the region part, e.g. `us-west-004`).
