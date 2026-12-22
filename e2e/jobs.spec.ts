@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { apiCall } from './helpers';
+import { apiCall, waitForTitle } from './helpers';
 
 /**
  * F5-F10 through the web app, as the verified owner from auth.setup.ts (owners
@@ -70,6 +70,8 @@ test.describe('jobs', () => {
     await expect(
       page.getByRole('region', { name: 'Activity' }).getByText('Created the job'),
     ).toBeVisible();
+
+    await waitForTitle(page);
 
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
@@ -171,6 +173,7 @@ test.describe('jobs', () => {
     await page.goto(`/staff/jobs/${job.id}`);
     await page.getByRole('button', { name: 'Submit work' }).click();
     await expect(page.getByTestId('job-status')).toContainText('Submitted');
+    await waitForTitle(page);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
 
@@ -180,6 +183,7 @@ test.describe('jobs', () => {
     await expect(item).toContainText('Recorded by WorkProof');
     await expect(item).toContainText('Fingerprint (SHA-256)');
     await expect(item).toContainText('Not verified');
+    await waitForTitle(page);
     const evidenceA11y = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(evidenceA11y.violations.map((v) => v.id)).toEqual([]);
 

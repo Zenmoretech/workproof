@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { apiCall } from './helpers';
+import { apiCall, waitForTitle } from './helpers';
 
 /**
  * First-release gaps through the web app, as the verified owner from auth.setup.ts
@@ -80,6 +80,7 @@ test.describe('first-release gaps', () => {
       page.getByRole('region', { name: 'Jobs' }).getByRole('link', { name: /Strip old tiles/ }),
     ).toBeVisible();
     await expect(page.getByTestId('budget-left')).toHaveText('250000.00 LKR');
+    await waitForTitle(page);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
 

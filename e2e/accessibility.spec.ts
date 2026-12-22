@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { SIGNED_OUT } from './helpers';
+import { SIGNED_OUT, waitForTitle } from './helpers';
 
 /**
  * Spec §10 accessibility baseline: automated WCAG 2.2 A/AA checks (axe-core) on
@@ -85,6 +85,7 @@ for (const locale of ['en', 'ta']) {
           // Check the settled page, not a frame halfway through an entrance animation.
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await page.goto(path);
+          await waitForTitle(page);
           const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
           expect(
             results.violations.map(
@@ -98,6 +99,7 @@ for (const locale of ['en', 'ta']) {
     for (const path of PAGES) {
       test(`${path} has no WCAG A/AA violations`, async ({ page }) => {
         await page.goto(path);
+        await waitForTitle(page);
         const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
         const summary = results.violations.map(
           (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,

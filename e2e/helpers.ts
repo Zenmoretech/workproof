@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** Signed-out browser state, for pages that must be seen without a session. */
 export const SIGNED_OUT = { cookies: [], origins: [] };
@@ -46,4 +46,13 @@ export async function apiCall<T = { id: string }>(
   if (res.status >= 300)
     throw new Error(`${method} ${path} -> ${res.status} ${JSON.stringify(res.json)}`);
   return (res.json as { data: T }).data;
+}
+
+/**
+ * Next.js fills in the page title a moment after the page appears when moving
+ * between pages inside the site. Accessibility checks need the title, so wait
+ * for it first (a slow CI machine could otherwise check in that short gap).
+ */
+export async function waitForTitle(page: Page): Promise<void> {
+  await expect(page).not.toHaveTitle(/^\s*$/);
 }

@@ -254,8 +254,14 @@ test.describe('PWA', () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await context.setOffline(true);
-    await page.goto('/app/overview');
-    await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+    // On a busy CI machine the browser's offline switch can take a moment to reach
+    // the service worker, so the first page load may fail outright. Try again.
+    await expect(async () => {
+      await page.goto('/app/overview').catch(() => undefined);
+      await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000 });
     await context.setOffline(false);
   });
 });

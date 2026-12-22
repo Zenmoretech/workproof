@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { PASSWORD, SIGNED_OUT, apiCall } from './helpers';
+import { PASSWORD, SIGNED_OUT, apiCall, waitForTitle } from './helpers';
 
 /**
  * The customer portal (spec §5, F11): the owner invites a customer contact from the
@@ -65,6 +65,7 @@ test('a customer is invited, signs in to the portal, sees their job and sends a 
 
   await expect(cp).toHaveURL(/\/portal$/);
   await expect(cp.getByRole('heading', { level: 1, name: 'Welcome, Ruwan Silva' })).toBeVisible();
+  await waitForTitle(cp);
   const home = await new AxeBuilder({ page: cp }).withTags(WCAG).analyze();
   expect(home.violations).toEqual([]);
 
@@ -83,6 +84,7 @@ test('a customer is invited, signs in to the portal, sees their job and sends a 
   await cp.getByLabel('What do you need?').fill('Please add a deep clean of the lobby next week.');
   await cp.getByRole('button', { name: 'Send' }).click();
   await expect(cp.getByText('Please add a deep clean of the lobby next week.')).toBeVisible();
+  await waitForTitle(cp);
   const req = await new AxeBuilder({ page: cp }).withTags(WCAG).analyze();
   expect(req.violations).toEqual([]);
   await context.close();

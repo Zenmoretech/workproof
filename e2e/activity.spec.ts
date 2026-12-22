@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { waitForTitle } from './helpers';
 
 /** F4 audit and activity timeline through the web app, as the verified owner from auth.setup.ts. */
 test.describe('activity timeline', () => {
@@ -44,6 +45,8 @@ test.describe('activity timeline', () => {
         .getByTestId('activity-entry')
         .filter({ hasText: 'Added a correction to an earlier entry' }),
     ).toHaveCount(1);
+
+    await waitForTitle(page);
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
