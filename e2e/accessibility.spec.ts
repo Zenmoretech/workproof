@@ -82,6 +82,8 @@ for (const locale of ['en', 'ta']) {
       test.use({ storageState: SIGNED_OUT });
       for (const path of PUBLIC_PAGES) {
         test(`${path} has no WCAG A/AA violations`, async ({ page }) => {
+          // Check the settled page, not a frame halfway through an entrance animation.
+          await page.emulateMedia({ reducedMotion: 'reduce' });
           await page.goto(path);
           const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
           expect(

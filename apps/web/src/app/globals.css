@@ -101,3 +101,135 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Landing page motion. Entrance animations keep their final frame ("both"), so
+ * with reduced motion (rule above) everything simply appears in place.
+ */
+@layer utilities {
+  .anim-fade-up {
+    animation: wp-fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .anim-card-in {
+    animation: wp-card-in 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .anim-pop {
+    animation: wp-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+  }
+  .anim-float {
+    animation: wp-float 7s ease-in-out infinite;
+  }
+  .anim-drift {
+    animation: wp-drift 16s ease-in-out infinite alternate;
+  }
+  .anim-drift-slow {
+    animation: wp-drift 22s ease-in-out infinite alternate-reverse;
+  }
+  .anim-marquee {
+    animation: wp-marquee 32s linear infinite;
+  }
+  .anim-marquee:hover {
+    animation-play-state: paused;
+  }
+  .anim-pulse-ring {
+    animation: wp-pulse-ring 2.4s ease-out infinite;
+  }
+}
+
+/* Scroll reveal (features/home/components/Reveal.tsx). */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.reveal-shown {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s ease,
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Parts that play once their section has come into view. */
+.reveal-shown .reveal-draw {
+  animation: wp-draw 1.2s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.reveal-shown .reveal-grow {
+  animation: wp-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes wp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wp-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(2deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes wp-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-60px, 40px) scale(1.15);
+  }
+}
+@keyframes wp-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes wp-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px hsl(var(--primary) / 0);
+  }
+}
+@keyframes wp-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes wp-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
