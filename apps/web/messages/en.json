@@ -2825,7 +2825,6 @@
     "heroLead": "WorkProof helps service companies plan jobs, capture photo proof on site, get the customer’s approval and get paid, all in one place.",
     "heroPrimary": "Create a company account",
     "heroSecondary": "Sign in",
-    "heroNote": "Works in the browser on any phone or computer, in English and Tamil.",
     "industriesTitle": "Built for companies that do the work on site",
     "howTitle": "How it works",
     "howLead": "Three steps from the booking to the payment.",
@@ -2900,6 +2899,43 @@
       "dataA": "Only people in your company, and only what their role allows. Each company’s data is kept separate from every other company’s, and important actions are recorded in an activity log.",
       "exportQ": "Can we take our data with us?",
       "exportA": "Yes. The owner can download all company data as one file at any time, and reports and customer lists export to spreadsheets."
-    }
+    },
+    "heroPoints": {
+      "install": "Nothing to install",
+      "offline": "Works without signal",
+      "languages": "English and Tamil"
+    },
+    "compareEyebrow": "Why WorkProof",
+    "compareTitle": "Stop arguing about whether the work was done",
+    "compareLead": "Most service companies run on chats, paper and memory. WorkProof puts every job on one record.",
+    "compareBefore": "Without WorkProof",
+    "compareAfter": "With WorkProof",
+    "compare": {
+      "photosBefore": "Site photos scattered across chats and personal phones",
+      "photosAfter": "Every photo filed on its job, with time and a fingerprint",
+      "disputeBefore": "Customers question whether the work was really done",
+      "disputeAfter": "Customers approve the work with the proof in front of them",
+      "checklistBefore": "Paper checklists that get lost, skipped or filled in later",
+      "checklistAfter": "Checklists on the phone, filled in on site",
+      "moneyBefore": "Chasing payments with no record of what was agreed",
+      "moneyAfter": "Quotes, invoices and payments linked to the job"
+    },
+    "peopleLead": "Each person sees what they need, and only what their role allows.",
+    "mock": {
+      "jobsToday": "Jobs today",
+      "awaiting": "Awaiting approval",
+      "owed": "Owed",
+      "today": "Today",
+      "job1": "Office deep clean",
+      "job2": "Window cleaning",
+      "start": "Start job",
+      "approveAsk": "Approve this work?",
+      "approve": "Approve",
+      "changes": "Ask for changes"
+    },
+    "footerTagline": "Proof of work for service companies.",
+    "footerProduct": "Product",
+    "footerAccount": "Account",
+    "footerLegal": "Legal"
   }
 }

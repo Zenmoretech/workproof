@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BadgeCheck,
   BarChart3,
   Building2,
@@ -20,6 +21,8 @@ import {
   UserCheck,
   Users,
   Wallet,
+  WifiOff,
+  XCircle,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
@@ -28,6 +31,7 @@ import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Logo } from '@/components/layout/Logo';
+import { StickyHeader } from '@/features/home/components/StickyHeader';
 import { getMe, homeFor } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
@@ -48,12 +52,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+type HomeT = Awaited<ReturnType<typeof getTranslations<'home'>>>;
+
 const linkButton =
-  'inline-flex h-touch items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-[color,background-color,border-color,box-shadow] duration-150';
+  'inline-flex h-touch items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-150';
 const primaryButton = cn(
   linkButton,
-  'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-brand',
+  'bg-primary text-primary-foreground shadow-sm hover:-translate-y-px hover:bg-primary/90 hover:shadow-brand',
 );
+const ghostOnDark = cn(
+  linkButton,
+  'border border-white/25 text-ink-foreground hover:border-white/50 hover:bg-white/10',
+);
+const sectionTitle = 'scroll-mt-24 text-3xl font-bold tracking-tight sm:text-4xl';
+const eyebrow = 'text-sm font-semibold uppercase tracking-wider text-primary';
 
 const FAQ = [
   'install',
@@ -64,7 +76,7 @@ const FAQ = [
   'data',
   'export',
 ] as const;
-
+const COMPARE = ['photos', 'dispute', 'checklist', 'money'] as const;
 const INDUSTRIES = [
   'cleaning',
   'maintenance',
@@ -93,6 +105,16 @@ export default async function Home() {
   const tcat = await getTranslations('categories');
   const tl = await getTranslations('legal');
 
+  const navLinks = [
+    { href: '#how', label: t('navHow') },
+    { href: '#features', label: t('navFeatures') },
+    { href: '#faq', label: t('navFaq') },
+  ];
+  const heroPoints = [
+    { icon: Smartphone, label: t('heroPoints.install') },
+    { icon: WifiOff, label: t('heroPoints.offline') },
+    { icon: Languages, label: t('heroPoints.languages') },
+  ];
   const steps = [
     { icon: CalendarRange, title: tb('plan'), body: tb('planBody') },
     { icon: Camera, title: tb('proof'), body: tb('proofBody') },
@@ -107,9 +129,9 @@ export default async function Home() {
     { icon: BarChart3, key: 'reports' },
   ] as const;
   const people = [
-    { icon: Building2, key: 'office' },
-    { icon: HardHat, key: 'staff' },
-    { icon: UserCheck, key: 'customers' },
+    { icon: Building2, key: 'office', mock: <OfficeMock t={t} /> },
+    { icon: HardHat, key: 'staff', mock: <StaffMock t={t} /> },
+    { icon: UserCheck, key: 'customers', mock: <CustomerMock t={t} /> },
   ] as const;
   const trust = [
     { icon: Lock, key: 'separate' },
@@ -122,22 +144,17 @@ export default async function Home() {
     <div className="relative flex min-h-dvh flex-col bg-background">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-foreground"
       >
         {tc('skipToContent')}
       </a>
 
-      {/* Sits on top of the dark hero, so the soft light runs behind both. */}
-      <header className="absolute inset-x-0 top-0 z-10 text-ink-foreground">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
+      <StickyHeader>
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo href="/" onDark compact />
           <nav aria-label={t('navLabel')} className="ml-6 hidden md:block">
             <ul className="flex items-center gap-1 text-sm font-medium">
-              {[
-                { href: '#how', label: t('navHow') },
-                { href: '#features', label: t('navFeatures') },
-                { href: '#faq', label: t('navFaq') },
-              ].map((l) => (
+              {navLinks.map((l) => (
                 <li key={l.href}>
                   <a
                     href={l.href}
@@ -164,22 +181,27 @@ export default async function Home() {
             </Link>
           </div>
         </div>
-      </header>
+      </StickyHeader>
 
       <main id="main" className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden bg-ink text-ink-foreground">
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-40 -top-40 size-[32rem] rounded-full bg-primary/40 blur-3xl"
+            className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-primary/40 blur-3xl"
           />
           <div
             aria-hidden
             className="pointer-events-none absolute -bottom-48 -left-32 size-[28rem] rounded-full bg-ink-accent/15 blur-3xl"
           />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-28 sm:px-6 sm:pb-28 sm:pt-36 lg:grid-cols-[1.15fr_0.85fr]">
+          {/* A faint grid, like ledger paper. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"
+          />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-4 pb-24 pt-28 sm:px-6 sm:pb-32 sm:pt-36 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-accent">
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-accent ring-1 ring-white/10">
                 <ShieldCheck aria-hidden className="size-4" />
                 {tb('eyebrow')}
               </p>
@@ -188,7 +210,7 @@ export default async function Home() {
                   'mt-6 max-w-3xl font-bold tracking-tight',
                   tamil
                     ? 'text-3xl leading-[1.3] sm:text-4xl lg:text-5xl'
-                    : 'text-4xl leading-[1.1] sm:text-5xl lg:text-6xl',
+                    : 'text-4xl leading-[1.08] sm:text-5xl lg:text-6xl',
                 )}
               >
                 {tc('tagline')}
@@ -197,18 +219,20 @@ export default async function Home() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/register" className={primaryButton}>
                   {t('heroPrimary')}
+                  <ArrowRight aria-hidden className="size-4" />
                 </Link>
-                <Link
-                  href="/login"
-                  className={cn(
-                    linkButton,
-                    'border border-white/25 text-ink-foreground hover:border-white/50 hover:bg-white/10',
-                  )}
-                >
+                <Link href="/login" className={ghostOnDark}>
                   {t('heroSecondary')}
                 </Link>
               </div>
-              <p className="mt-6 text-sm text-ink-muted">{t('heroNote')}</p>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-muted">
+                {heroPoints.map((p) => (
+                  <li key={p.label} className="flex items-center gap-2">
+                    <p.icon aria-hidden className="size-4 text-ink-accent" />
+                    {p.label}
+                  </li>
+                ))}
+              </ul>
             </div>
             <JobPreview t={t} />
           </div>
@@ -233,48 +257,142 @@ export default async function Home() {
           </div>
         </section>
 
+        {/* Without and with WorkProof */}
+        <section aria-labelledby="why" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+          <div className="max-w-2xl">
+            <p className={eyebrow}>{t('compareEyebrow')}</p>
+            <h2 id="why" className={cn(sectionTitle, 'mt-2')}>
+              {t('compareTitle')}
+            </h2>
+            <p className="mt-3 text-muted-foreground">{t('compareLead')}</p>
+          </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border bg-card p-6 sm:p-8">
+              <h3 className="flex items-center gap-2 text-lg font-semibold">
+                <XCircle aria-hidden className="size-5 text-destructive" />
+                {t('compareBefore')}
+              </h3>
+              <ul className="mt-6 space-y-4">
+                {COMPARE.map((key) => (
+                  <li key={key} className="flex gap-3 text-muted-foreground">
+                    <span
+                      aria-hidden
+                      className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                    />
+                    {t(`compare.${key}Before`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl bg-ink p-6 text-ink-foreground shadow-lift sm:p-8">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/40 blur-3xl"
+              />
+              <h3 className="relative flex items-center gap-2 text-lg font-semibold">
+                <BadgeCheck aria-hidden className="size-5 text-ink-accent" />
+                {t('compareAfter')}
+              </h3>
+              <ul className="relative mt-6 space-y-4">
+                {COMPARE.map((key) => (
+                  <li key={key} className="flex gap-3">
+                    <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-accent" />
+                    {t(`compare.${key}After`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* How it works */}
-        <section aria-labelledby="how" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <h2 id="how" className="text-3xl font-bold tracking-tight">
-            {t('howTitle')}
-          </h2>
-          <p className="mt-2 text-muted-foreground">{t('howLead')}</p>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
-            {steps.map((s, i) => (
-              <li key={s.title} className="rounded-2xl border bg-card p-6 shadow-card">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <s.icon aria-hidden className="size-5" />
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {t('step', { n: i + 1 })}
-                  </span>
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{s.body}</p>
-              </li>
-            ))}
-          </ol>
+        <section aria-labelledby="how" className="border-y bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+            <div className="max-w-2xl">
+              <h2 id="how" className={sectionTitle}>
+                {t('howTitle')}
+              </h2>
+              <p className="mt-3 text-muted-foreground">{t('howLead')}</p>
+            </div>
+            <div className="relative mt-12">
+              {/* The line that joins the three steps on wide screens. */}
+              <div
+                aria-hidden
+                className="absolute left-[16.6%] right-[16.6%] top-7 hidden h-px bg-gradient-to-r from-primary/10 via-primary/40 to-primary/10 md:block"
+              />
+              <ol className="relative grid gap-6 md:grid-cols-3">
+                {steps.map((s, i) => (
+                  <li key={s.title} className="relative text-center">
+                    <span className="relative mx-auto grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-brand">
+                      <s.icon aria-hidden className="size-6" />
+                    </span>
+                    <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t('step', { n: i + 1 })}
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
+                    <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">
+                      {s.body}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         </section>
 
         {/* Features */}
-        <section aria-labelledby="features" className="border-y bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-            <h2 id="features" className="text-3xl font-bold tracking-tight">
+        <section
+          aria-labelledby="features"
+          className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24"
+        >
+          <div className="max-w-2xl">
+            <h2 id="features" className={sectionTitle}>
               {t('featuresTitle')}
             </h2>
-            <p className="mt-2 text-muted-foreground">{t('featuresLead')}</p>
-            <ul className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map((f) => (
-                <li key={f.key} className="flex gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <f.icon aria-hidden className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-semibold">{t(`features.${f.key}Title`)}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {t(`features.${f.key}Body`)}
-                    </p>
+            <p className="mt-3 text-muted-foreground">{t('featuresLead')}</p>
+          </div>
+          <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <li
+                key={f.key}
+                className="group rounded-2xl border bg-card p-6 shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift"
+              >
+                <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <f.icon aria-hidden className="size-5" />
+                </span>
+                <h3 className="mt-4 font-semibold">{t(`features.${f.key}Title`)}</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">{t(`features.${f.key}Body`)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* People */}
+        <section aria-labelledby="people" className="border-y bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+            <div className="max-w-2xl">
+              <h2 id="people" className={sectionTitle}>
+                {t('peopleTitle')}
+              </h2>
+              <p className="mt-3 text-muted-foreground">{t('peopleLead')}</p>
+            </div>
+            <ul className="mt-12 grid gap-6 md:grid-cols-3">
+              {people.map((p) => (
+                <li
+                  key={p.key}
+                  className="flex flex-col overflow-hidden rounded-2xl border bg-background"
+                >
+                  <div className="p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <p.icon aria-hidden className="size-5" />
+                      </span>
+                      <h3 className="text-lg font-semibold">{t(`people.${p.key}Title`)}</h3>
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">{t(`people.${p.key}Body`)}</p>
+                  </div>
+                  <div className="mt-auto border-t bg-gradient-to-b from-accent/60 to-background px-6 pt-6">
+                    {p.mock}
                   </div>
                 </li>
               ))}
@@ -282,33 +400,29 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* People */}
-        <section aria-labelledby="people" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <h2 id="people" className="text-3xl font-bold tracking-tight">
-            {t('peopleTitle')}
-          </h2>
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
-            {people.map((p) => (
-              <li key={p.key} className="rounded-2xl border bg-card p-6 shadow-card">
-                <p.icon aria-hidden className="size-6 text-primary" />
-                <h3 className="mt-4 text-lg font-semibold">{t(`people.${p.key}Title`)}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{t(`people.${p.key}Body`)}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {/* Trust */}
-        <section aria-labelledby="trust" className="bg-ink text-ink-foreground">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-            <h2 id="trust" className="text-3xl font-bold tracking-tight">
+        <section
+          aria-labelledby="trust"
+          className="relative overflow-hidden bg-ink text-ink-foreground"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-32 top-0 size-[26rem] rounded-full bg-primary/30 blur-3xl"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+            <h2 id="trust" className={sectionTitle}>
               {t('trustTitle')}
             </h2>
-            <ul className="mt-8 grid gap-5 sm:grid-cols-2">
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2">
               {trust.map((item) => (
-                <li key={item.key} className="flex gap-3">
-                  <item.icon aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-accent" />
-                  <p className="text-ink-muted">{t(`trust.${item.key}`)}</p>
+                <li
+                  key={item.key}
+                  className="flex gap-4 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-ink-accent">
+                    <item.icon aria-hidden className="size-5" />
+                  </span>
+                  <p className="self-center text-ink-foreground/90">{t(`trust.${item.key}`)}</p>
                 </li>
               ))}
             </ul>
@@ -316,15 +430,15 @@ export default async function Home() {
         </section>
 
         {/* Questions */}
-        <section aria-labelledby="faq" className="border-b bg-card">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_2fr]">
+        <section aria-labelledby="faq" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+          <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
             <div>
-              <h2 id="faq" className="text-3xl font-bold tracking-tight">
+              <h2 id="faq" className={sectionTitle}>
                 {t('faqTitle')}
               </h2>
-              <p className="mt-2 text-muted-foreground">{t('faqLead')}</p>
+              <p className="mt-3 text-muted-foreground">{t('faqLead')}</p>
             </div>
-            <div className="divide-y rounded-2xl border bg-background">
+            <div className="divide-y rounded-2xl border bg-card shadow-card">
               {FAQ.map((key) => (
                 <details
                   key={key}
@@ -345,51 +459,101 @@ export default async function Home() {
         </section>
 
         {/* Call to action */}
-        <section aria-labelledby="cta" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="rounded-3xl border bg-card p-8 text-center shadow-lift sm:p-12">
-            <CheckCircle2 aria-hidden className="mx-auto size-10 text-primary" />
-            <h2 id="cta" className="mt-4 text-3xl font-bold tracking-tight">
-              {t('ctaTitle')}
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{t('ctaBody')}</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/register" className={primaryButton}>
-                {t('heroPrimary')}
-              </Link>
-              <Link
-                href="/login"
-                className={cn(
-                  linkButton,
-                  'border border-input bg-card shadow-card hover:border-primary/40 hover:bg-accent/60',
-                )}
-              >
-                {t('heroSecondary')}
-              </Link>
+        <section aria-labelledby="cta" className="px-4 pb-20 sm:px-6 sm:pb-24">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-ink px-6 py-14 text-center text-ink-foreground shadow-lift sm:px-12 sm:py-16">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-24 -top-32 size-96 rounded-full bg-primary/50 blur-3xl"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-40 -left-24 size-80 rounded-full bg-ink-accent/20 blur-3xl"
+            />
+            <div className="relative">
+              <CheckCircle2 aria-hidden className="mx-auto size-10 text-ink-accent" />
+              <h2 id="cta" className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+                {t('ctaTitle')}
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-ink-muted">{t('ctaBody')}</p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <Link href="/register" className={primaryButton}>
+                  {t('heroPrimary')}
+                  <ArrowRight aria-hidden className="size-4" />
+                </Link>
+                <Link href="/login" className={ghostOnDark}>
+                  {t('heroSecondary')}
+                </Link>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-6 text-sm text-muted-foreground sm:px-6">
-          <p>{t('footerRights', { year: new Date().getFullYear() })}</p>
-          <nav aria-label={t('footerNav')} className="ml-auto flex flex-wrap gap-x-5 gap-y-2">
-            <Link href="/legal/terms" className="hover:text-foreground hover:underline">
-              {tl('termsTitle')}
-            </Link>
-            <Link href="/legal/privacy" className="hover:text-foreground hover:underline">
-              {tl('privacyTitle')}
-            </Link>
-            <a href="#faq" className="hover:text-foreground hover:underline">
-              {t('navFaq')}
-            </a>
-            <Link href="/login" className="hover:text-foreground hover:underline">
-              {t('signIn')}
-            </Link>
-          </nav>
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-4 py-12 sm:grid-cols-3 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="col-span-2 sm:col-span-3 md:col-span-1">
+            <Logo href="/" />
+            <p className="mt-3 max-w-xs text-sm text-muted-foreground">{t('footerTagline')}</p>
+          </div>
+          <FooterColumn
+            title={t('footerProduct')}
+            links={[
+              { href: '#how', label: t('navHow') },
+              { href: '#features', label: t('navFeatures') },
+              { href: '#faq', label: t('navFaq') },
+            ]}
+          />
+          <FooterColumn
+            title={t('footerAccount')}
+            links={[
+              { href: '/register', label: t('getStarted') },
+              { href: '/login', label: t('signIn') },
+            ]}
+          />
+          <FooterColumn
+            title={t('footerLegal')}
+            links={[
+              { href: '/legal/terms', label: tl('termsTitle') },
+              { href: '/legal/privacy', label: tl('privacyTitle') },
+            ]}
+          />
+        </div>
+        <div className="border-t">
+          <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-muted-foreground sm:px-6">
+            {t('footerRights', { year: new Date().getFullYear() })}
+          </p>
         </div>
       </footer>
     </div>
+  );
+}
+
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+}) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+        {links.map((l) => (
+          <li key={l.href}>
+            {l.href.startsWith('#') ? (
+              <a href={l.href} className="hover:text-foreground hover:underline">
+                {l.label}
+              </a>
+            ) : (
+              <Link href={l.href} className="hover:text-foreground hover:underline">
+                {l.label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -397,11 +561,13 @@ export default async function Home() {
  * An example job card in the hero, to show at a glance what WorkProof keeps for
  * each job. Decoration only: screen readers get the same story from the text.
  */
-function JobPreview({ t }: { t: Awaited<ReturnType<typeof getTranslations<'home'>>> }) {
+function JobPreview({ t }: { t: HomeT }) {
   const tasks = [t('preview.task1'), t('preview.task2'), t('preview.task3')];
   return (
     <div aria-hidden className="relative mx-auto w-full max-w-md select-none lg:mx-0 lg:ml-auto">
-      <div className="rounded-2xl bg-card p-5 text-foreground shadow-lift ring-1 ring-white/10 sm:p-6">
+      {/* A second card peeking out behind, so it reads as one of many jobs. */}
+      <div className="absolute inset-x-6 -top-4 h-24 rounded-2xl bg-white/10 ring-1 ring-white/10" />
+      <div className="relative rounded-2xl bg-card p-5 text-foreground shadow-lift ring-1 ring-white/10 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <p className="text-lg font-semibold leading-tight">{t('preview.job')}</p>
           <span className="shrink-0 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-[hsl(28_90%_26%)] ring-1 ring-warning/30">
@@ -454,6 +620,90 @@ function JobPreview({ t }: { t: Awaited<ReturnType<typeof getTranslations<'home'
       <div className="absolute -bottom-5 left-4 flex items-center gap-2 rounded-full bg-card px-4 py-2 text-sm font-semibold text-success shadow-lift ring-1 ring-black/5 sm:-left-6">
         <BadgeCheck className="size-5" />
         {t('preview.approved')}
+      </div>
+    </div>
+  );
+}
+
+/** Office view: a few example numbers, as on the overview page. Decoration only. */
+function OfficeMock({ t }: { t: HomeT }) {
+  const tiles = [
+    { label: t('mock.jobsToday'), value: '12' },
+    { label: t('mock.awaiting'), value: '3' },
+    { label: t('mock.owed'), value: 'LKR 84,500' },
+  ];
+  const bars = [40, 65, 50, 80, 60, 90, 70, 55, 85];
+  return (
+    <div aria-hidden className="select-none rounded-t-xl border border-b-0 bg-card p-4 shadow-card">
+      <div className="grid grid-cols-2 gap-2">
+        {tiles.map((tile, i) => (
+          <div
+            key={tile.label}
+            className={cn('rounded-lg bg-background p-2', i === 2 && 'col-span-2')}
+          >
+            <p className="truncate text-[11px] text-muted-foreground">{tile.label}</p>
+            <p className="mt-0.5 truncate text-sm font-bold">{tile.value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex h-12 items-end gap-1.5">
+        {bars.map((h, i) => (
+          <div key={i} className="flex-1 rounded-t bg-primary/70" style={{ height: `${h}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Field staff view: today's jobs on a phone. Decoration only. */
+function StaffMock({ t }: { t: HomeT }) {
+  const jobs = [
+    { title: t('mock.job1'), time: '9:00' },
+    { title: t('mock.job2'), time: '13:30' },
+  ];
+  return (
+    <div
+      aria-hidden
+      className="mx-auto w-48 select-none rounded-t-[1.75rem] border-[6px] border-b-0 border-ink bg-card px-3 pb-3 pt-4 shadow-card"
+    >
+      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
+      <p className="text-xs font-semibold">{t('mock.today')}</p>
+      <ul className="mt-2 space-y-1.5">
+        {jobs.map((job) => (
+          <li
+            key={job.title}
+            className="flex items-center justify-between gap-2 rounded-lg bg-background px-2 py-1.5"
+          >
+            <span className="truncate text-[11px] font-medium">{job.title}</span>
+            <span className="text-[11px] text-muted-foreground">{job.time}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 rounded-lg bg-primary py-1.5 text-center text-[11px] font-semibold text-primary-foreground">
+        {t('mock.start')}
+      </div>
+    </div>
+  );
+}
+
+/** Customer view: approving finished work. Decoration only. */
+function CustomerMock({ t }: { t: HomeT }) {
+  return (
+    <div aria-hidden className="select-none rounded-t-xl border border-b-0 bg-card p-4 shadow-card">
+      <p className="text-sm font-semibold">{t('mock.approveAsk')}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="grid aspect-[4/3] place-items-center rounded-lg bg-gradient-to-br from-sky-200 to-cyan-100">
+          <Camera className="size-4 text-slate-500" />
+        </div>
+        <div className="grid aspect-[4/3] place-items-center rounded-lg bg-gradient-to-br from-teal-100 to-sky-200">
+          <Camera className="size-4 text-slate-500" />
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-semibold">
+        <div className="rounded-lg bg-success py-1.5 text-center text-white">
+          {t('mock.approve')}
+        </div>
+        <div className="rounded-lg border py-1.5 text-center">{t('mock.changes')}</div>
       </div>
     </div>
   );
