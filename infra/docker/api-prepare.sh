@@ -6,5 +6,18 @@
 # without one (such as Render's free plan).
 set -e
 cd /repo/packages/db
-node node_modules/prisma/build/index.js migrate deploy --schema prisma/schema.prisma
+
+# A database that is waking up or restarting (Neon scales to zero) can refuse
+# the first connections, so try a few times before giving up.
+attempt=1
+until node node_modules/prisma/build/index.js migrate deploy --schema prisma/schema.prisma; do
+  if [ "$attempt" -ge 5 ]; then
+    echo "Database still unreachable after $attempt attempts." >&2
+    exit 1
+  fi
+  echo "Database not ready (attempt $attempt of 5). Trying again in 10 seconds..." >&2
+  attempt=$((attempt + 1))
+  sleep 10
+done
+
 node_modules/.bin/tsx prisma/seed.ts
