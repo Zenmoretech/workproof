@@ -55,6 +55,26 @@ test.describe('signed out', () => {
     await expect(answer).toBeVisible();
   });
 
+  test('home page animations end with every section visible', async ({ page }) => {
+    await page.goto('/');
+    // Scroll down the page like a visitor, so each section animates in.
+    const height = await page.evaluate(() => document.body.scrollHeight);
+    for (let y = 0; y <= height; y += 500) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForTimeout(120);
+    }
+    await expect(page.locator('.reveal-pending')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'See every job clearly' })).toBeVisible();
+  });
+
+  test('home page with reduced motion shows everything at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('.reveal-pending')).toHaveCount(0);
+    // The moving strip of industries is replaced by one still list.
+    await expect(page.getByRole('list').filter({ hasText: 'Pest control' })).toHaveCount(1);
+  });
+
   test('sign-in page links to the home page', async ({ page }) => {
     await page.goto('/login');
     await page.getByRole('link', { name: 'What is WorkProof?' }).click();
