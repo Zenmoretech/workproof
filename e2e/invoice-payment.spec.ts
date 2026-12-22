@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request, test, type Page } from '@playwright/test';
-import { SIGNED_OUT, apiCall } from './helpers';
+import { SIGNED_OUT, apiCall, waitForTitle } from './helpers';
 
 /**
  * Quote to cash: quote, invoice, payment, balance (AC-09, AC-10, AC-13, AC-14),
@@ -45,6 +45,7 @@ test.describe('invoice and payment', () => {
     await expect(page).toHaveURL(/\/app\/quotes\/[0-9a-f-]{36}$/);
     await expect(status(page)).toHaveText('Draft');
     await expect(page.getByText('3000.00').first()).toBeVisible();
+    await waitForTitle(page);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
 
@@ -84,6 +85,7 @@ test.describe('invoice and payment', () => {
     await expect(status(page)).toHaveText('Paid', RELOAD);
     await expect(page.getByTestId('balance-due')).toHaveText(/^0\.00 LKR$/);
     await expect(page.getByRole('button', { name: 'Save payment' })).toHaveCount(0);
+    await waitForTitle(page);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
 

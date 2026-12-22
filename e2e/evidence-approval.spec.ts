@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { SIGNED_OUT, apiCall } from './helpers';
+import { SIGNED_OUT, apiCall, waitForTitle } from './helpers';
 
 /**
  * Customer approval through the one-time link (AC-08), as the verified owner from
@@ -81,6 +81,8 @@ test.describe('evidence and approval', () => {
   test('customer approves through the one-time link', async ({ page, browser }) => {
     const { jobId, token } = await waitingForCustomer(page);
     const customer = await customerPage(browser, token);
+
+    await waitForTitle(customer.page);
 
     const results = await new AxeBuilder({ page: customer.page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);

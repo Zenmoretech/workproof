@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { waitForTitle } from './helpers';
 
 /** F3 customer CRM through the web app, as the verified owner from auth.setup.ts. */
 test.describe('customers', () => {
@@ -34,6 +35,8 @@ test.describe('customers', () => {
     await page.getByLabel('Add a note').fill('Prefers Saturday morning visits.');
     await page.getByRole('button', { name: 'Save note' }).click();
     await expect(page.getByText('Prefers Saturday morning visits.')).toBeVisible();
+
+    await waitForTitle(page);
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
