@@ -1,0 +1,62 @@
+name: Uptime
+
+# Every 10 minutes: checks that the live API and website answer. A failed run
+# emails the repo owner (GitHub's normal "workflow failed" email), so this is also
+# the downtime alert. The regular visits keep a free Render server from going to
+# sleep, so the first visitor does not wait 30-60 seconds.
+#
+# It runs only in a repo that sets these Actions variables (Settings -> Secrets and
+# variables -> Actions -> Variables). In any other repo the job is skipped.
+#   UPTIME_API_URL  e.g. https://workproof-s8t7.onrender.com/api/v1/health
+#   UPTIME_WEB_URL  e.g. https://workproof-p8gn.vercel.app/
+# See docs/runbooks/uptime-monitoring.md.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: API and website answer
+    if: vars.UPTIME_API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: API answers
+        env:
+          URL: ${{ vars.UPTIME_API_URL }}
+        run: |
+          # A sleeping free server needs up to about a minute to wake, so try a few times.
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error --max-time 60 --output /dev/null "$URL"; then
+              echo "API is up (attempt $attempt)."
+              exit 0
+            fi
+            echo "API did not answer (attempt $attempt of 5). Trying again in 20 seconds."
+            sleep 20
+          done
+          echo "::error::The API did not answer after 5 attempts: $URL"
+          exit 1
+
+      - name: Website answers
+        if: vars.UPTIME_WEB_URL != ''
+        env:
+          URL: ${{ vars.UPTIME_WEB_URL }}
+        run: |
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --location --max-time 30 --output /dev/null "$URL"; then
+              echo "Website is up (attempt $attempt)."
+              exit 0
+            fi
+            echo "Website did not answer (attempt $attempt of 3). Trying again in 20 seconds."
+            sleep 20
+          done
+          echo "::error::The website did not answer after 3 attempts: $URL"
+          exit 1

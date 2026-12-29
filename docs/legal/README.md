@@ -14,6 +14,7 @@
 | [subprocessors.md](subprocessors.md)                         | Outside services that may process data, and when each one is used              | Company owners; published on a web page |
 | [retention-schedule.md](retention-schedule.md)               | How long each kind of record is kept, and what the software does automatically | Operator, lawyer, company owners        |
 | [pilot-success-metrics.md](pilot-success-metrics.md)         | What "the pilot worked" means and how each number is measured                  | Operator and pilot companies            |
+| [pdpa-check.md](pdpa-check.md)                               | Gaps against the PDPA (as amended in 2025) and questions for the lawyer        | Lawyer, owner                           |
 
 ## Words in square brackets
 

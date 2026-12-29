@@ -53,9 +53,11 @@ one before opening WorkProof to the public (see "Still to do").
 ## Still to do (recommended before or during the pilot)
 
 1. **Independent penetration test** before public launch (budget item for the owner).
-2. **Switch on in production**: `BREACHED_PASSWORD_CHECK=hibp`, ClamAV (`CLAMAV_HOST`),
-   `METRICS_TOKEN` with alerts.
-3. **Require two-step sign-in for platform admins** (today it is available, not forced).
+2. **Switch on in production**: ClamAV (`CLAMAV_HOST`) and `METRICS_TOKEN` with
+   alerts. (`BREACHED_PASSWORD_CHECK=hibp` is now on by default in staging and
+   production.)
+3. ~~Require two-step sign-in for platform admins.~~ Done: the admin API refuses
+   platform admins who have not switched it on (`platform.routes.ts`).
 4. **CSP without `'unsafe-inline'` scripts** (per-request nonces; Next.js needs them for
    its inline scripts). Tracked in docs/adr/0002.
 5. **A reset procedure for lost two-step devices**, with identity checks (support.md).
@@ -64,3 +66,31 @@ one before opening WorkProof to the public (see "Still to do").
 Accepted for the pilot: a person who knows another person's push address (a long
 secret held by their browser) could move that browser's alerts to their own
 account; the address is never shown in the app.
+
+## Follow-up review, 29 December 2026
+
+**Scope:** everything merged since the review above (43 commits: AI features, PDF
+downloads, company export and closure, legal acceptance, retention clean-up, the
+landing page, background worker, metrics), plus checks against the live site
+(website on Vercel, API on Render). **Method:** code review of the security-relevant
+changes, a dependency audit, and harmless requests to the live site only.
+
+**Result: no new vulnerabilities found.**
+
+| Checked                  | What was looked at                                                                                     | Result                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Dependencies             | `pnpm audit --prod`                                                                                    | No known vulnerabilities                                                                                                |
+| New routes               | Portal invoice PDF, company export and closure, AI routes, reports, legal acceptance, admin legal hold | Each checks sign-in and a permission (or the portal customer, or a platform admin with two-step sign-in)                |
+| Portal invoice PDF       | Can a customer download another customer's invoice?                                                    | No: the invoice must belong to the signed-in customer, and drafts are hidden                                            |
+| AI                       | Keys, and what the AI can see                                                                          | Keys are never returned to the browser; "Ask" looks things up with the asker's own permissions; rate-limited per person |
+| File deletion            | Retention clean-up deleting stored files                                                               | Only listed keys or a whole closed company's folder; originals are otherwise never deleted                              |
+| Live security headers    | Website and API                                                                                        | HSTS, CSP, `X-Frame-Options`, `nosniff`, referrer and permissions policies all present                                  |
+| Live CORS                | Preflight from `https://evil.example`                                                                  | Only the WorkProof website is allowed                                                                                   |
+| Live CSRF                | A request carrying a cookie from another site                                                          | Refused: "This request was blocked for your security"                                                                   |
+| Live sign-in from a form | Could another website sign a visitor into an attacker's account (login CSRF) with a plain HTML form?   | No: the API only reads JSON bodies, and cross-site JSON needs a CORS preflight, which is refused                        |
+| Live errors              | Unknown routes, path tricks, wrong password                                                            | Short messages with a request id; no stack traces; the same message for an unknown email and a wrong password           |
+| Live metrics             | `/metrics` without a token                                                                             | Not found                                                                                                               |
+
+**Still open (no change):** the independent penetration test; ClamAV virus scanning
+(needs a server with about 2 GB of memory, which the free hosting does not have); CSP
+nonces; the lost-device reset procedure; a published security contact.

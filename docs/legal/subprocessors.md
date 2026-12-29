@@ -1,8 +1,9 @@
 # Subprocessors
 
-> **DRAFT for lawyer and owner review.** The provider names and regions in
-> square brackets depend on hosting choices the owner has not made yet (spec §25:
-> "Hosting region, data residency and disaster recovery target").
+> **DRAFT for lawyer and owner review.** The hosting rows show the pilot set-up
+> (Vercel, Render, Neon) as of 29 December 2026. Rows in square brackets are services
+> not connected yet (spec §25: "Hosting region, data residency and disaster recovery
+> target").
 > Last updated: `[DATE]`
 
 WorkProof uses two kinds of outside service.
@@ -13,15 +14,16 @@ These process data for **every** company on WorkProof. We have contracts with th
 and we will give at least **30 days' notice** before adding or replacing one (see
 the DPA, section 7).
 
-| Service                                                                      | What it does                                                         | Data involved                                                                                                               | Where               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| **[Hosting provider, e.g. AWS / Render / Fly.io / DigitalOcean]**            | Runs the WorkProof web app, API and background worker                | All data passes through it                                                                                                  | [REGION]            |
-| **[Managed PostgreSQL, e.g. Supabase / Neon / AWS RDS]**                     | Main database, and its backups                                       | All records: accounts, companies, customers, jobs, invoices, audit history                                                  | [REGION]            |
-| **[S3-compatible file storage, e.g. AWS S3 / Cloudflare R2 / Backblaze B2]** | Stores evidence photos, documents, thumbnails, generated PDFs        | Evidence files and anything visible in them                                                                                 | [REGION]            |
-| **[Email delivery, e.g. Amazon SES / Postmark / Resend]**                    | Sends invitations, password resets, approval links, quotes, invoices | Recipient name and email, message content                                                                                   | [REGION]            |
-| **[Redis host, if background queues are used]**                              | Short-lived job queue                                                | Record ids and task details; no files                                                                                       | [REGION]            |
-| **[Error tracking, e.g. Sentry] (optional)**                                 | Error reports so we can fix bugs                                     | Technical details of an error; may include a user id and IP address. Secret tokens in links are masked.                     | [REGION]            |
-| **Have I Been Pwned (Pwned Passwords)**                                      | Checks whether a new password has appeared in known leaks            | Only the first 5 characters of a SHA-1 hash of the password. Neither the password nor the person can be identified from it. | Global (Cloudflare) |
+| Service                                                          | What it does                                                         | Data involved                                                                                                               | Where                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **Vercel**                                                       | Serves the website, and passes browser requests on to the API        | All data shown in or sent from the browser passes through it                                                                | United States (Washington, D.C.); edge network worldwide |
+| **Render**                                                       | Runs the WorkProof API and background tasks                          | All data passes through it                                                                                                  | [Singapore per render.yaml; OWNER TO CONFIRM]            |
+| **Neon (Postgres)**                                              | Main database, and its backups                                       | All records: accounts, companies, customers, jobs, invoices, audit history                                                  | Singapore (AWS ap-southeast-1)                           |
+| **Neon (S3-compatible storage)**                                 | Stores evidence photos, documents, thumbnails, generated PDFs        | Evidence files and anything visible in them                                                                                 | Singapore (AWS ap-southeast-1)                           |
+| **[Email delivery, e.g. Brevo] (not yet connected)**             | Sends invitations, password resets, approval links, quotes, invoices | Recipient name and email, message content                                                                                   | [REGION]                                                 |
+| **[Redis host] (only if a separate background worker is added)** | Short-lived job queue                                                | Record ids and task details; no files                                                                                       | [REGION]                                                 |
+| **[Error tracking, e.g. Sentry] (optional, not yet connected)**  | Error reports so we can fix bugs                                     | Technical details of an error; may include a user id and IP address. Secret tokens in links are masked.                     | [REGION]                                                 |
+| **Have I Been Pwned (Pwned Passwords)**                          | Checks whether a new password has appeared in known leaks            | Only the first 5 characters of a SHA-1 hash of the password. Neither the password nor the person can be identified from it. | Global (Cloudflare)                                      |
 
 ## B. Services a company chooses to connect
 
