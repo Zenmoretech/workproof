@@ -1,9 +1,10 @@
 name: Uptime
 
-# Every 10 minutes: checks that the live API and website answer. A failed run
-# emails the repo owner (GitHub's normal "workflow failed" email), so this is also
-# the downtime alert. The regular visits keep a free Render server from going to
-# sleep, so the first visitor does not wait 30-60 seconds.
+# Every 2 hours: checks that the live API and website answer. A failed run emails
+# the repo owner (GitHub's normal "workflow failed" email), so this is the downtime
+# alert. Every 2 hours keeps a private repo well inside GitHub's free 2,000 Actions
+# minutes a month; keeping the free Render server awake needs a check every few
+# minutes, which UptimeRobot does for free (docs/runbooks/uptime-monitoring.md).
 #
 # It runs only in a repo that sets these Actions variables (Settings -> Secrets and
 # variables -> Actions -> Variables). In any other repo the job is skipped.
@@ -13,7 +14,8 @@ name: Uptime
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # Minute 23, not 0: GitHub's scheduler is busiest on the hour.
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 
 permissions: {}
