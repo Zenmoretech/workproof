@@ -80,9 +80,12 @@ business APIs do not train on it by default.]**
 
 ## 4. Where data is stored
 
-Our main database and file storage are in **[HOSTING REGION, e.g. Singapore /
-Mumbai / Frankfurt]**. Some subprocessors (for example email, SMS and payment
-providers) may process data in other countries. Where data leaves Sri Lanka or the
+Our main database and file storage are in **Singapore** (Neon, AWS
+ap-southeast-1). The API server runs on Render **[Singapore, as set in render.yaml;
+OWNER TO CONFIRM in the Render dashboard]**. The website is served by Vercel, and
+requests from the browser to the API pass through Vercel's network; Vercel's page
+server runs in the **United States** (Washington, D.C. region). Some subprocessors
+(for example email, SMS and payment providers) may process data in other countries. Where data leaves Sri Lanka or the
 EU/UK, we rely on **[the PDPA cross-border transfer rules / adequacy decisions /
 standard contractual clauses] [LAWYER TO CONFIRM]**.
 
@@ -115,8 +118,11 @@ Under the PDPA and, where it applies, the GDPR, you can ask to:
 - **object** to processing based on legitimate interest;
 - **move** your data to another service (export).
 
-Send requests to **[privacy@DOMAIN]**. We will reply within **[21 days under the
-PDPA / one month under the GDPR] [LAWYER TO CONFIRM]**. We may need to check who you
+Send requests to **[privacy@DOMAIN]**. We will reply within **one month**. If a
+request is complex we may extend this by up to two more months, and we will tell you
+why before the first month ends. **[LAWYER TO CONFIRM: the PDPA Amendment Act No. 22
+of 2025 is reported to replace the original 21 working days with one month plus up to
+two months; the GDPR also allows one month plus two.]** We may need to check who you
 are first.
 
 People whose jobs or evidence are held by a company that uses WorkProof should ask
