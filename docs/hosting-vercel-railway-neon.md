@@ -227,6 +227,26 @@ A free Render service has 750 hours a month, enough for one API kept awake all m
 For errors inside the app, add `SENTRY_DSN` (API) and `NEXT_PUBLIC_SENTRY_DSN` (website)
 from a free Sentry project; the code already reports to it.
 
+## 10. Rolling back a bad release
+
+Each push to `main` deploys the website (Vercel) and the API (Render). If a release
+breaks something, put the last good version back first and fix it afterwards.
+
+- **Website (Vercel):** the project → **Deployments** → the last good deployment →
+  **⋯** → **Instant Rollback** (or **Promote to Production**). It takes seconds and
+  needs no rebuild.
+- **API (Render):** the service → **Events** (or **Deploys**) → the last good deploy
+  → **Rollback**. Render starts that version again in a minute or two. If a deploy
+  fails, Render keeps the previous version running, so nothing needs undoing.
+- **Database:** migrations only add (expand first, remove old columns in a later
+  release, spec §22), so the previous API version still works with the newer schema.
+  Never undo a migration by hand. If a migration damaged data, restore with Neon's
+  point-in-time copy (within its restore window) or the nightly backup
+  (docs/runbooks/backup-and-restore.md), then ship a fix.
+- **Afterwards:** revert the bad commit in the company repo with a pull request, copy
+  it to the deploy repo as usual, and write down what happened
+  (docs/runbooks/incident-response.md).
+
 ## Later: Stripe test payments
 
 Nothing to set on the servers. Each company connects its own Stripe account in

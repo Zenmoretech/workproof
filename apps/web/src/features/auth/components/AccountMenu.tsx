@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleUser, LogOut, ShieldCheck } from 'lucide-react';
+import { CircleUser, LifeBuoy, LogOut, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -20,6 +20,7 @@ export function AccountMenu({
   company: string;
 }) {
   const t = useTranslations('account');
+  const tp = useTranslations('publicPages');
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -85,6 +86,14 @@ export function AccountMenu({
           >
             <ShieldCheck aria-hidden className="size-4" />
             {t('security')}
+          </Link>
+          <Link
+            href="/help"
+            onClick={() => setOpen(false)}
+            className="flex h-touch items-center gap-2 rounded-md px-3 text-sm hover:bg-muted"
+          >
+            <LifeBuoy aria-hidden className="size-4" />
+            {tp('help')}
           </Link>
           <button
             type="button"

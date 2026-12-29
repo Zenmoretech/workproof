@@ -67,6 +67,8 @@ const PUBLIC_PAGES = [
   '/forgot-password',
   '/reset-password?token=x',
   '/legal/terms',
+  '/help',
+  '/status',
   '/approve/not-a-real-link-0000000000000',
 ];
 

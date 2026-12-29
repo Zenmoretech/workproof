@@ -25,6 +25,7 @@ export async function AuthCard({
   const tc = await getTranslations('common');
   const tb = await getTranslations('auth.brand');
   const th = await getTranslations('home');
+  const tp = await getTranslations('publicPages');
   const points = [
     { icon: CalendarRange, title: tb('plan'), body: tb('planBody') },
     { icon: Camera, title: tb('proof'), body: tb('proofBody') },
@@ -88,7 +89,10 @@ export async function AuthCard({
           <div className="lg:hidden">
             <Logo href="/" />
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-4">
+            <Link href="/help" className="text-sm font-medium text-primary hover:underline">
+              {tp('help')}
+            </Link>
             <LanguageSwitcher />
           </div>
         </div>

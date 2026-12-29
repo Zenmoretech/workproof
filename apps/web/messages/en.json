@@ -2937,5 +2937,100 @@
     "footerProduct": "Product",
     "footerAccount": "Account",
     "footerLegal": "Legal"
+  },
+  "publicPages": {
+    "home": "Home",
+    "help": "Help",
+    "status": "Status",
+    "signIn": "Sign in",
+    "navLabel": "WorkProof pages"
+  },
+  "help": {
+    "metaTitle": "Help",
+    "metaDescription": "How to use WorkProof: setting up a company, running jobs, doing the work on a phone, customer approvals and your account.",
+    "title": "Help",
+    "lead": "Short guides for each person who uses WorkProof. Pick the part that fits you.",
+    "contents": "On this page",
+    "sections": {
+      "start": {
+        "title": "Getting started (company owners)",
+        "intro": "Set up your company in about 15 minutes.",
+        "steps": {
+          "s1": "Choose “{getStarted}” and enter your name, email, a password of at least 12 characters, and your company’s name, country and type of work.",
+          "s2": "Follow the setup checklist WorkProof shows after you sign up: company profile, invite staff, add a customer, create a job, finish the first job.",
+          "s3": "Invite your team from {team} → “{invite}”. Give each person a role. The role decides what they can see and do.",
+          "s4": "Under {settings}, set up {jobTypes} and {checklists}, so every job asks for the right steps and photos."
+        }
+      },
+      "office": {
+        "title": "Running jobs (office staff)",
+        "intro": "Managers, dispatchers, supervisors and finance.",
+        "steps": {
+          "s1": "Add customers and their sites under {customers} → “{newCustomer}”.",
+          "s2": "Create a job with “{newJob}”: the customer, site, job type, time and who does it.",
+          "s3": "Plan the week on {calendar}, and move work between people on {dispatch}.",
+          "s4": "When staff submit work, open the job, check the photos and checklist, then choose “{approve}” or “{rework}”.",
+          "s5": "Choose “{sendApproval}” to send the customer a secure link to approve the work.",
+          "s6": "Create invoices under {invoices} → “{newInvoice}”, then “{issueInvoice}”. Record payments as they arrive.",
+          "s7": "See overdue jobs, quality and money owed under {reports}."
+        }
+      },
+      "staff": {
+        "title": "Doing the work (field staff)",
+        "intro": "Everything works on a phone.",
+        "steps": {
+          "s1": "Open WorkProof in your phone’s browser and sign in. To keep it on your phone like an app, choose “Add to Home screen” in the browser menu.",
+          "s2": "{myWork} shows today’s jobs. Open a job, choose “{accept}”, then “{start}” when you arrive.",
+          "s3": "Tick off the checklist and add photos with “{capture}”. Allow location when the job asks for it.",
+          "s4": "No signal? Keep working. Your changes stay on the phone and are sent when you are back online.",
+          "s5": "When everything is done, choose “{submit}”. If something required is missing, WorkProof tells you what."
+        }
+      },
+      "customers": {
+        "title": "For customers",
+        "intro": "For the customers of a company that uses WorkProof.",
+        "steps": {
+          "s1": "When the work is finished, the company may send you a link by SMS, WhatsApp or email. Open it to see the photos, then approve the work or ask for changes.",
+          "s2": "If the company gives you portal access, sign in to see your jobs, approvals, invoices and payments, and to send new requests.",
+          "s3": "Questions about a job or an invoice go to the company that did the work. Their contact details are on the portal’s {support} page."
+        }
+      },
+      "account": {
+        "title": "Your account",
+        "intro": "Sign-in, security and language.",
+        "steps": {
+          "s1": "Forgot your password? Choose “{forgot}” on the sign-in page and follow the email.",
+          "s2": "For extra safety, turn on {mfa}: {accountMenu} → {accountSecurity}. Platform admins must use it.",
+          "s3": "Change the language at any time with the language menu: English or தமிழ்."
+        }
+      },
+      "trouble": {
+        "title": "If something goes wrong",
+        "intro": "Most problems have a quick fix.",
+        "steps": {
+          "s1": "After a quiet period, the first page can take up to a minute to open while the server starts. Wait, then try again.",
+          "s2": "Check the {status} page to see whether WorkProof is working right now.",
+          "s3": "Error messages include a reference that starts with “req_”. Send it with your question, so the problem can be found quickly.",
+          "s4": "Staff and customers: ask your own company first. Company owners: contact the WorkProof team."
+        }
+      }
+    }
+  },
+  "systemStatus": {
+    "metaTitle": "Status",
+    "metaDescription": "Whether the WorkProof website and service are working right now.",
+    "title": "WorkProof status",
+    "allOk": "Everything is working",
+    "someDown": "Something is not working",
+    "website": "Website",
+    "service": "Service (sign-in, jobs, photos, invoices)",
+    "ok": "Working",
+    "down": "Not answering",
+    "okBody": "Answered in {ms} ms.",
+    "downBody": "It did not answer. If it was asleep, it can take up to a minute to start: refresh this page in a minute.",
+    "websiteBody": "You are looking at it.",
+    "checkedAt": "Checked {time} (Sri Lanka time).",
+    "refresh": "Check again",
+    "help": "Need help? See the help guides."
   }
 }

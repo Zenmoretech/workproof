@@ -81,6 +81,46 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
+  test("help page has a guide for each kind of user, using the app's own button names", async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Help' }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
+    for (const name of [
+      'Getting started (company owners)',
+      'Running jobs (office staff)',
+      'Doing the work (field staff)',
+      'For customers',
+      'Your account',
+      'If something goes wrong',
+    ]) {
+      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+    }
+    await expect(page.getByText('Invite your team from Team → “Invite people”.')).toBeVisible();
+    await page.getByRole('link', { name: 'Doing the work (field staff)' }).click();
+    await expect(page).toHaveURL(/#staff$/);
+  });
+
+  test('help page in Tamil', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'NEXT_LOCALE', value: 'ta', url: baseURL! }]);
+    await page.goto('/help');
+    await expect(page.getByRole('heading', { level: 1, name: 'உதவி' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'வேலையைச் செய்தல் (களப் பணியாளர்கள்)' }),
+    ).toBeVisible();
+  });
+
+  test('status page shows that the website and the service are working', async ({ page }) => {
+    await page.goto('/status');
+    await expect(page.getByRole('heading', { level: 1, name: 'WorkProof status' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Everything is working');
+    await expect(
+      page.getByText('Service (sign-in, jobs, photos, invoices): Working'),
+    ).toBeVisible();
+  });
+
   test('search engines get a sitemap and robots file', async ({ request }) => {
     const robots = await request.get('/robots.txt');
     expect(robots.status()).toBe(200);
@@ -90,6 +130,7 @@ test.describe('signed out', () => {
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.status()).toBe(200);
     expect(await sitemap.text()).toContain('/register</loc>');
+    expect(await sitemap.text()).toContain('/help</loc>');
   });
 
   test('shared links get a preview image', async ({ page, request }) => {

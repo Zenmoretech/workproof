@@ -105,6 +105,7 @@ export default async function Home() {
   const tb = await getTranslations('auth.brand');
   const tcat = await getTranslations('categories');
   const tl = await getTranslations('legal');
+  const tp = await getTranslations('publicPages');
 
   const navLinks = [
     { href: '#how', label: t('navHow') },
@@ -528,6 +529,8 @@ export default async function Home() {
               { href: '#how', label: t('navHow') },
               { href: '#features', label: t('navFeatures') },
               { href: '#faq', label: t('navFaq') },
+              { href: '/help', label: tp('help') },
+              { href: '/status', label: tp('status') },
             ]}
           />
           <FooterColumn
