@@ -1,0 +1,77 @@
+name: Nightly backup
+
+# Every night: a full copy of the database (pg_dump), encrypted with the owner's
+# public key, kept as a GitHub Actions artifact. GitHub is a different company from
+# the database host, so a problem at the host does not take the backups with it.
+# Only the holder of the private key can open a backup; GitHub cannot.
+#
+# Runs only in a repo that sets both of these (Settings -> Secrets and variables ->
+# Actions). In any other repo the job is skipped.
+#   secret   BACKUP_DATABASE_URL     a login that can read every row (read-only backup role)
+#   variable BACKUP_GPG_PUBLIC_KEY   the public key, "-----BEGIN PGP PUBLIC KEY BLOCK-----..."
+# Daily copies are kept 30 days; the copy from the 1st of each month is kept a year.
+# See docs/runbooks/backup-and-restore.md.
+
+on:
+  schedule:
+    # 20:41 UTC = 02:11 Sri Lanka time, when nobody is working.
+    - cron: '41 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, encrypt and store the database
+    if: vars.BACKUP_GPG_PUBLIC_KEY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Name this backup
+        run: |
+          echo "STAMP=$(date -u +%Y%m%dT%H%MZ)" >> "$GITHUB_ENV"
+          # The 1st of the month is the monthly copy, kept for a year.
+          if [ "$(date -u +%d)" = "01" ]; then echo "KEEP_DAYS=365" >> "$GITHUB_ENV"; else echo "KEEP_DAYS=30" >> "$GITHUB_ENV"; fi
+
+      - name: Dump the database
+        env:
+          PGURL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PGURL" ]; then echo "::error::The BACKUP_DATABASE_URL secret is not set."; exit 1; fi
+          mkdir -p out
+          # The same major version as the database (Neon runs PostgreSQL 18).
+          docker run --rm -e PGURL -v "$PWD/out:/out" postgres:18 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges --dbname="$PGURL" --file=/out/workproof.dump'
+          # A dump is only useful if it can be read back: list its contents.
+          docker run --rm -v "$PWD/out:/out" postgres:18 pg_restore --list /out/workproof.dump > out/contents.txt
+          echo "Tables in the backup: $(grep -c 'TABLE DATA' out/contents.txt)"
+          ls -l out/workproof.dump
+
+      - name: Encrypt
+        env:
+          PUBLIC_KEY: ${{ vars.BACKUP_GPG_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s\n' "$PUBLIC_KEY" | gpg --batch --import
+          KEY_ID="$(gpg --batch --with-colons --list-keys | awk -F: '/^fpr/ { print $10; exit }')"
+          gpg --batch --yes --trust-model always --recipient "$KEY_ID" \
+            --output "out/workproof-$STAMP.dump.gpg" --encrypt out/workproof.dump
+          # Nothing unencrypted is uploaded.
+          shred -u out/workproof.dump out/contents.txt
+          ls -l out
+
+      - name: Store
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: out/workproof-*.dump.gpg
+          retention-days: ${{ env.KEEP_DAYS }}
+          if-no-files-found: error
+          compression-level: 0

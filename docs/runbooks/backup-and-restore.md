@@ -26,10 +26,58 @@ a row is never shown to anyone.
 
 These are the pilot targets. The owner confirms them before the pilot (spec §25).
 
-## Nightly database backup
+## The pilot set-up (Neon + GitHub)
 
-Run as the database owner role (it can read every company; the app role cannot,
-because of row-level security). Use `DIRECT_URL`, not the pooled URL.
+Two layers protect the pilot database:
+
+1. **Neon point-in-time restore.** Neon can make a copy of the database as it was
+   at any moment in its restore window: **6 hours on the free plan** (longer on paid
+   plans). Use it for mistakes noticed the same day. To restore, create a branch from
+   a past time and point the API at it (see the drill record below for the commands).
+2. **Nightly backup** (`.github/workflows/backup.yml`, runs at 02:11 Sri Lanka time).
+   It dumps the whole database, encrypts the file with the owner's public key, and
+   keeps it in GitHub: daily copies for 30 days, the copy from the 1st of each month
+   for a year. GitHub is a different company from Neon, so the backups survive a
+   problem at Neon. GitHub cannot open them; only the private key can.
+
+### Switching on the nightly backup
+
+It does nothing until the deploy repo has both of these (GitHub → the repo →
+Settings → Secrets and variables → Actions):
+
+| Kind     | Name                    | Value                                                                                       |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| Secret   | `BACKUP_DATABASE_URL`   | A login that can read every row: the read-only `workproof_backup` role (below), direct host |
+| Variable | `BACKUP_GPG_PUBLIC_KEY` | The whole text of `workproof-backup-public-key.asc`, from `-----BEGIN` to `-----END`        |
+
+The read-only backup role is made once, as the database owner:
+
+```sql
+CREATE ROLE workproof_backup LOGIN BYPASSRLS PASSWORD '<long random password>';
+GRANT pg_read_all_data TO workproof_backup;
+```
+
+It can read every company's rows (a backup needs that, so it passes row-level
+security) but cannot change or delete anything. Its address is the direct
+(non-pooler) host with `?sslmode=require`.
+
+**The private key** (`workproof-backup-PRIVATE-key.asc`) is the only way to open a
+backup. Keep it in the team password manager and on an offline USB drive, never in
+git or on a server. If it is lost, every backup is unreadable: make a new key pair
+and replace the variable.
+
+### Getting a backup back
+
+1. GitHub → the deploy repo → **Actions** → **Nightly backup** → the run you want →
+   **Artifacts** → download `db-backup-<time>`. Unzip it to get
+   `workproof-<time>.dump.gpg`.
+2. Import the private key once: `gpg --import workproof-backup-PRIVATE-key.asc`.
+3. Follow **Restore** below from step 3 (`gpg --decrypt ...`).
+
+### Without GitHub (any server with pg_dump)
+
+Run as a login that can read every company (the owner, or `workproof_backup`; the
+app role cannot, because of row-level security). Use `DIRECT_URL`, not the pooled URL.
 
 ```bash
 STAMP=$(date -u +%Y%m%dT%H%MZ)
@@ -98,7 +146,8 @@ the company's activity log by the platform admin's support access (spec §16).
 Practise on staging before the pilot, then every 3 months. A drill is done when the
 restored copy passes `verify-restore` and the checks in step 6.
 
-| Date        | Who       | Backup used (time)                             | Time to restore | verify-restore                                                  | Problems and fixes                                                                                                                                                                                                           |
-| ----------- | --------- | ---------------------------------------------- | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 14 Dec 2026 | developer | local test database (no pg_dump on the laptop) | n/a             | PASS: 15 migrations, 36 company tables under RLS, app role safe | The check first flagged 5 tables outside RLS; all are the documented exceptions (looked up before a company is known, or platform-only) and were added to its list. A real dump-and-restore drill is still to do on staging. |
-|             |           |                                                |                 |                                                                 |                                                                                                                                                                                                                              |
+| Date        | Who       | Backup used (time)                                                                                           | Time to restore | verify-restore                                                                                                            | Problems and fixes                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | --------- | ------------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14 Dec 2026 | developer | local test database (no pg_dump on the laptop)                                                               | n/a             | PASS: 15 migrations, 36 company tables under RLS, app role safe                                                           | The check first flagged 5 tables outside RLS; all are the documented exceptions (looked up before a company is known, or platform-only) and were added to its list. A real dump-and-restore drill is still to do on staging.                                                                                                                                                                  |
+| 29 Dec 2026 | developer | Neon point-in-time copy of production as it was 3 hours earlier (2026-12-29 04:14 UTC), on a separate branch | about 1 minute  | PASS: 17 migrations, 36 company tables under RLS, app role safe; row counts and the newest activity time match production | None. The free plan's restore window is only 6 hours, so the nightly backup (above) was added for older points. The test branch was deleted afterwards. Commands: `neon branches create --project-id <id> --name restore-drill --parent <UTC time>`, then `neon connection-string <branch> --role-name neondb_owner`, then `verify-restore` against it, then `neon branches delete <branch>`. |
+|             |           |                                                                                                              |                 |                                                                                                                           |                                                                                                                                                                                                                                                                                                                                                                                               |
